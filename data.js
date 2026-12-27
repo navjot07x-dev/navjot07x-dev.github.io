@@ -60,7 +60,7 @@ window.SITE_DATA = {
         learned: "WebGL scene setup, performance budgets (DPR caps, particle counts), and designing so content still works with WebGL unavailable.",
       },
       tags: ["Three.js", "JavaScript", "CSS3"],
-      image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57f2d?w=900&q=80&auto=format&fit=crop",
+      image: "assets/projects/portfolio.jpg",
       live: "https://navjot07x-dev.github.io/",
       code: "https://github.com/navjot07x-dev/navjot07x-dev.github.io",
     },
@@ -75,7 +75,7 @@ window.SITE_DATA = {
         learned: "How DBMS normalisation and simple CRUD thinking shape a real product, plus responsive front-end layout.",
       },
       tags: ["HTML/CSS", "JavaScript", "MySQL"],
-      image: "https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?w=900&q=80&auto=format&fit=crop",
+      image: "assets/projects/campus.jpg",
       live: "#",
       code: "#",
     },
@@ -85,7 +85,7 @@ window.SITE_DATA = {
       year: "2025",
       description: "Java + DBMS mini-project to issue/return books, track fines and search the catalogue — my OOP and SQL concepts in one working system.",
       tags: ["Java", "OOP", "SQL"],
-      image: "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=900&q=80&auto=format&fit=crop",
+      image: "assets/projects/library.jpg",
       live: "#",
       code: "#",
     },
@@ -95,7 +95,7 @@ window.SITE_DATA = {
       year: "2026",
       description: "Organise semester notes by subject, search topics fast, and revise with flashcards. Practice project for dynamic UI and local storage.",
       tags: ["JavaScript", "LocalStorage", "UI Design"],
-      image: "https://images.unsplash.com/photo-1551650975-87deedd944c3?w=900&q=80&auto=format&fit=crop",
+      image: "assets/projects/studymate.jpg",
       live: "#",
       code: "#",
     },
@@ -105,7 +105,7 @@ window.SITE_DATA = {
       year: "2025",
       description: "Track subject-wise attendance, see percentage at a glance, and get warned before dropping below the 75% threshold.",
       tags: ["JavaScript", "Charts", "DOM"],
-      image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=900&q=80&auto=format&fit=crop",
+      image: "assets/projects/attendance.jpg",
       live: "#",
       code: "#",
     },
@@ -173,8 +173,8 @@ window.SITE_DATA = {
 
   // Recommendations — replace with real quotes from teachers/peers (with permission)
   testimonials: [
-    { quote: "A sincere and curious student who consistently submits quality work and helps classmates understand concepts.", name: "Teacher Name", role: "Faculty, Computer Science" },
-    { quote: "Great team player — always ready to build, test, and present project ideas with enthusiasm.", name: "Peer Name", role: "Classmate & Project Partner" },
+    { quote: "A sincere and curious student who consistently submits quality work and helps classmates understand concepts.", name: "Computer Science Faculty", role: "Your College — replace with a real teacher's name + quote" },
+    { quote: "Great team player — always ready to build, test, and present project ideas with enthusiasm.", name: "Classmate & Project Partner", role: "Replace with a real peer's name + quote" },
   ],
 
   // "What I'm learning" notes — add a post by copying a block. Body = paragraphs.

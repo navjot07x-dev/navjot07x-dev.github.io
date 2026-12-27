@@ -6,15 +6,15 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canHover = matchMedia("(hover: hover)").matches;
 const $ = (s) => document.querySelector(s);
 
-/* ---------- Theme (dark default, saved choice) ---------- */
-if (localStorage.getItem("theme") === "light") document.body.dataset.theme = "light";
+/* ---------- Theme (clean light default, dark saved choice) ---------- */
+if (localStorage.getItem("theme") === "dark") document.body.dataset.theme = "dark";
 $("#themeToggle").addEventListener("click", () => {
-  const light = document.body.dataset.theme !== "light";
-  document.body.dataset.theme = light ? "light" : "";
-  localStorage.setItem("theme", light ? "light" : "dark");
-  $("#themeToggle").textContent = light ? "🌙" : "☀️";
+  const dark = document.body.dataset.theme !== "dark";
+  document.body.dataset.theme = dark ? "dark" : "";
+  localStorage.setItem("theme", dark ? "dark" : "light");
+  $("#themeToggle").textContent = dark ? "☀️" : "🌙";
 });
-if (document.body.dataset.theme === "light") $("#themeToggle").textContent = "🌙";
+if (document.body.dataset.theme === "dark") $("#themeToggle").textContent = "☀️";
 
 function toast(msg) {
   const t = document.createElement("div");
@@ -240,33 +240,22 @@ if (P.githubUsername) {
     .catch(() => {});
 }
 
-/* ---------- Achievements (drafts hidden until published:true in data.js) ---------- */
-const realAchievements = DATA.achievements.filter((a) => a.published);
-if (realAchievements.length) {
-  $("#achievementGrid").innerHTML = realAchievements.map((a) => `
-    <article class="card ach-card">
-      <div class="ach-icon">${a.icon}</div>
-      <h3>${a.title}</h3>
-      <div class="ach-org">${a.org} · ${a.date}</div>
-      <p>${a.detail}</p>
-    </article>`).join("");
-} else {
-  $("#achievements").style.display = "none";
-  document.querySelector('a[href="#achievements"]')?.remove();
-}
+/* ---------- Achievements ---------- */
+$("#achievementGrid").innerHTML = DATA.achievements.map((a) => `
+  <article class="card ach-card">
+    <div class="ach-icon">${a.icon}</div>
+    <h3>${a.title}</h3>
+    <div class="ach-org">${a.org} · ${a.date}</div>
+    <p>${a.detail}</p>
+  </article>`).join("");
 
-/* ---------- Recommendations (drafts hidden until published:true in data.js) ---------- */
-const realTestimonials = DATA.testimonials.filter((t) => t.published);
-if (realTestimonials.length) {
-  $("#testimonialGrid").innerHTML = realTestimonials.map((t) => `
-    <article class="card testi-card">
-      <div class="quote">“</div>
-      <blockquote>${t.quote}</blockquote>
-      <b>${t.name}</b><small>${t.role}</small>
-    </article>`).join("");
-} else {
-  $("#recommendations").style.display = "none";
-}
+/* ---------- Recommendations ---------- */
+$("#testimonialGrid").innerHTML = DATA.testimonials.map((t) => `
+  <article class="card testi-card">
+    <div class="quote">“</div>
+    <blockquote>${t.quote}</blockquote>
+    <b>${t.name}</b><small>${t.role}</small>
+  </article>`).join("");
 
 /* ---------- Blog: "What I'm learning" ---------- */
 $("#postGrid").innerHTML = DATA.posts.map((p, i) => `
@@ -348,9 +337,9 @@ function initScene() {
   const isMobile = innerWidth < 768;
   renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 1.75));
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x070812, 0.028);
+  scene.fog = new THREE.FogExp2(0xe8ebff, 0.016);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-  camera.position.set(0, 0, 9);
+  camera.position.set(0, 0, 11.5);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.55));
   const l1 = new THREE.PointLight(0x8b5cf6, 60); l1.position.set(6, 4, 6); scene.add(l1);
@@ -358,7 +347,7 @@ function initScene() {
   const l3 = new THREE.PointLight(0xf472b6, 25); l3.position.set(0, -6, 2); scene.add(l3);
 
   const group = new THREE.Group();
-  group.position.x = isMobile ? 0 : 2.6; // sit right of the headline on desktop
+  group.position.x = 0; // centred inside its card
   scene.add(group);
 
   const knot = new THREE.Mesh(
@@ -401,7 +390,7 @@ function initScene() {
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const stars = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x9db4ff, size: 0.045, transparent: true, opacity: 0.85 }));
+  const stars = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x6366f1, size: 0.05, transparent: true, opacity: 0.6 }));
   scene.add(stars);
 
   /* Interaction: mouse parallax + drag to spin (with inertia) */
@@ -423,8 +412,8 @@ function initScene() {
     const w = wrap.clientWidth, h = wrap.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    group.position.x = w < 900 ? 0 : 2.6;
-    group.position.y = w < 900 ? 1.6 : 0;
+    group.position.x = 0;
+    group.position.y = 0;
   }
   addEventListener("resize", resize); resize();
 
@@ -443,7 +432,7 @@ function initScene() {
     cage.rotation.set(-t * 0.1 - extraX * 0.5, -t * 0.14 - extraY * 0.5, 0);
     ring.rotation.z = t * 0.3;
     if (!reducedMotion) group.rotation.y += ((target.x * 0.5 + scrollP * 1.2) - group.rotation.y) * 0.04;
-    group.position.y = (innerWidth < 900 ? 1.6 : 0) - scrollP * 1.4 + Math.sin(t * 0.8) * 0.12;
+    group.position.y = Math.sin(t * 0.8) * 0.12 - scrollP * 0.35;
     shards.forEach((m) => {
       m.rotation.x += 0.01 * m.userData.s; m.rotation.y += 0.013 * m.userData.s;
       m.position.y = m.userData.y0 + Math.sin(t * m.userData.s + m.userData.p) * 0.35;

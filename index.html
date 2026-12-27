@@ -6,7 +6,7 @@
 <title>Your Name — MCA Student Portfolio</title>
 <meta name="description" content="Navjot Singh — Integrated BCA+MCA student & web developer. Projects, certificates, skills and learning notes." />
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-<meta name="theme-color" content="#070812" />
+<meta name="theme-color" content="#4f46e5" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Navjot Singh — MCA Student Portfolio" />
 <meta property="og:description" content="Projects, certificates, skills and learning notes of an Integrated BCA+MCA student & web developer. Open to internships." />
@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://navjot07x-dev.github.io/assets/og-image.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="style.css?v=3" />
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -34,14 +34,14 @@
     <a href="#blog">Blog</a>
     <a href="#contact">Contact</a>
     <a class="btn btn-small" id="navResume" href="#">⬇ Resume</a>
-    <button id="themeToggle" class="theme-btn" aria-label="Toggle light/dark theme">☀️</button>
+    <button id="themeToggle" class="theme-btn" aria-label="Toggle light/dark theme">🌙</button>
   </nav>
   <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
 </header>
 
 <!-- HERO / 3D SCENE -->
 <section class="hero" id="top">
-  <div id="scene-wrap" aria-hidden="true"><canvas id="scene"></canvas></div>
+ <div class="hero-grid">
   <div class="hero-content">
     <div class="hero-id">
       <div class="avatar" id="heroAvatar"></div>
@@ -58,7 +58,11 @@
     <div class="hero-stats" id="heroStats"></div>
     <div class="coding-strip" id="codingStrip"></div>
   </div>
-  <p class="drag-hint">✦ Drag to spin the 3D scene · Scroll to explore</p>
+  <div class="scene-card">
+    <div id="scene-wrap" aria-hidden="true"><canvas id="scene"></canvas></div>
+    <p class="drag-hint">✦ Drag to spin the 3D scene</p>
+  </div>
+ </div>
   <a class="scroll-down" href="#about" aria-label="Scroll down">↓</a>
 </section>
 
@@ -157,7 +161,7 @@
   </div>
 </div>
 
-<script src="data.js"></script>
-<script type="module" src="app.js"></script>
+<script src="data.js?v=2"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>
