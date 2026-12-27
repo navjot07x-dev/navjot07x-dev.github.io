@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Your Name — MCA Student Portfolio</title>
+<meta name="description" content="Navjot Singh — Integrated BCA+MCA student & web developer. Projects, certificates, skills and learning notes." />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#070812" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Navjot Singh — MCA Student Portfolio" />
+<meta property="og:description" content="Projects, certificates, skills and learning notes of an Integrated BCA+MCA student & web developer. Open to internships." />
+<meta property="og:url" content="https://navjot07x-dev.github.io/" />
+<meta property="og:image" content="https://navjot07x-dev.github.io/assets/og-image.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<div id="scrollProgress"></div>
+
+<header class="nav" id="nav">
+  <a class="logo" href="#top" id="navName">AC<span>.</span></a>
+  <nav class="nav-links" id="navLinks">
+    <a href="#education">Education</a>
+    <a href="#projects">Projects</a>
+    <a href="#certificates">Certificates</a>
+    <a href="#achievements">Achievements</a>
+    <a href="#skills">Skills</a>
+    <a href="#blog">Blog</a>
+    <a href="#contact">Contact</a>
+    <a class="btn btn-small" id="navResume" href="#">⬇ Resume</a>
+    <button id="themeToggle" class="theme-btn" aria-label="Toggle light/dark theme">☀️</button>
+  </nav>
+  <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+</header>
+
+<!-- HERO / 3D SCENE -->
+<section class="hero" id="top">
+  <div id="scene-wrap" aria-hidden="true"><canvas id="scene"></canvas></div>
+  <div class="hero-content">
+    <div class="hero-id">
+      <div class="avatar" id="heroAvatar"></div>
+      <p class="work-badge" id="workBadge"></p>
+    </div>
+    <p class="eyebrow" id="heroRole"></p>
+    <h1 id="heroName"></h1>
+    <p class="tagline" id="heroTagline"></p>
+    <p class="learning-line">Currently learning: <span id="learningChips"></span></p>
+    <div class="hero-actions">
+      <a href="#projects" class="btn">View Projects</a>
+      <a href="#certificates" class="btn btn-ghost">Certificates</a>
+    </div>
+    <div class="hero-stats" id="heroStats"></div>
+    <div class="coding-strip" id="codingStrip"></div>
+  </div>
+  <p class="drag-hint">✦ Drag to spin the 3D scene · Scroll to explore</p>
+  <a class="scroll-down" href="#about" aria-label="Scroll down">↓</a>
+</section>
+
+<!-- ABOUT -->
+<section class="section reveal" id="about">
+  <h2>About <span>me</span></h2>
+  <p class="lead" id="aboutText"></p>
+  <p class="meta" id="aboutMeta"></p>
+</section>
+
+<!-- EDUCATION (rendered from data.js) -->
+<section class="section" id="education">
+  <div class="section-head reveal">
+    <h2>Education <span>&amp; journey</span></h2>
+  </div>
+  <div class="edu-card reveal" id="eduCard"></div>
+</section>
+
+<!-- PROJECTS (rendered from data.js) -->
+<section class="section" id="projects">
+  <div class="section-head reveal">
+    <h2>My <span>projects</span></h2>
+    <div class="filters" id="filters" role="tablist" aria-label="Filter projects"></div>
+  </div>
+  <div class="grid" id="projectGrid"></div>
+</section>
+
+<!-- CERTIFICATES (rendered from data.js) -->
+<section class="section" id="certificates">
+  <div class="section-head reveal">
+    <h2>Certificates <span>&amp; awards</span></h2>
+  </div>
+  <div class="grid cert-grid" id="certGrid"></div>
+</section>
+
+<!-- ACHIEVEMENTS (rendered from data.js) -->
+<section class="section" id="achievements">
+  <div class="section-head reveal">
+    <h2>Achievements <span>&amp; activities</span></h2>
+  </div>
+  <div class="grid" id="achievementGrid"></div>
+</section>
+
+<!-- RECOMMENDATIONS (rendered from data.js) -->
+<section class="section" id="recommendations">
+  <div class="section-head reveal">
+    <h2>Kind <span>words</span></h2>
+  </div>
+  <div class="grid" id="testimonialGrid"></div>
+</section>
+
+<!-- SKILLS -->
+<section class="section reveal" id="skills">
+  <h2>Skills</h2>
+  <div id="skillList" class="skill-list"></div>
+  <div id="liveWidgets" class="live-widgets"></div>
+</section>
+
+<!-- BLOG (rendered from data.js) -->
+<section class="section" id="blog">
+  <div class="section-head reveal">
+    <h2>What I'm <span>learning</span></h2>
+  </div>
+  <div class="grid" id="postGrid"></div>
+</section>
+
+<!-- CONTACT -->
+<section class="section reveal" id="contact">
+  <h2>Let's <span>build something</span></h2>
+  <form id="contactForm" class="contact-form">
+    <input name="name" required placeholder="Your name" />
+    <input name="email" type="email" required placeholder="Your email" />
+    <textarea name="message" rows="4" required placeholder="Tell me about your project…"></textarea>
+    <button class="btn" type="submit">Send message →</button>
+    <p class="form-note" id="formNote" role="status"></p>
+  </form>
+  <div class="socials" id="socials"></div>
+  <div class="quick-actions" id="quickActions"></div>
+  <div class="share-card">
+    <img id="qrImg" alt="QR code to this portfolio" width="150" height="150" onerror="this.parentElement.style.display='none'" />
+    <div>
+      <h3>Scan to view my portfolio</h3>
+      <p>Point your phone camera at this QR code — perfect for college events, vivas and connecting with recruiters.</p>
+    </div>
+  </div>
+</section>
+
+<footer><p id="footerText"></p></footer>
+
+<!-- DETAIL MODAL (projects + certificates) -->
+<div class="modal" id="modal" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card">
+    <button class="modal-close" data-close aria-label="Close">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
