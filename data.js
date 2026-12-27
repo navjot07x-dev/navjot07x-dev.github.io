@@ -65,7 +65,7 @@ window.SITE_DATA = {
       tags: ["JavaScript", "Three.js", "A* Pathfinding", "Game AI", "Shaders"],
       image: "assets/projects/ghost-learns-you.svg",
       live: "https://navjot07x-dev.github.io/ghost-learns-you/",
-      code: "https://github.com/navjot07x-dev/navjot07x-dev.github.io/tree/main/ghost-learns-you",
+      code: "https://github.com/navjot07x-dev/ghost-learns-you",
     },
     {
       title: "Local RAG API",
