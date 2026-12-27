@@ -14,10 +14,7 @@
 <meta property="og:image" content="https://navjot07x-dev.github.io/assets/og-image.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="style.css?v=3" />
-<script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-</script>
+<link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
 
@@ -58,9 +55,27 @@
     <div class="hero-stats" id="heroStats"></div>
     <div class="coding-strip" id="codingStrip"></div>
   </div>
-  <div class="scene-card">
-    <div id="scene-wrap" aria-hidden="true"><canvas id="scene"></canvas></div>
-    <p class="drag-hint">✦ Drag to spin the 3D scene</p>
+  <div class="scene-card code-card" id="codeCard">
+    <span class="float-chip fc1">☕ Java</span>
+    <span class="float-chip fc2">⚛️ Learning React</span>
+    <span class="float-chip fc3">🐙 @navjot07x-dev</span>
+    <div class="code-head">
+      <span class="dots"><i></i><i></i><i></i></span>
+      <span class="code-title">navjot.js</span>
+      <span class="code-badge">● open to work</span>
+    </div>
+    <pre class="code-body" aria-label="Developer profile as code"><code><span class="code-line"><span class="tk-k">const</span> navjot <span class="tk-p">=</span> {</span>
+<span class="code-line">  name: <span class="tk-s">"Navjot Singh"</span>,</span>
+<span class="code-line">  degree: <span class="tk-s">"Integrated BCA + MCA"</span>,</span>
+<span class="code-line">  semester: <span class="tk-n">4</span> <span class="tk-p">/* of 10 */</span>,</span>
+<span class="code-line">  skills: [<span class="tk-s">"Java"</span>, <span class="tk-s">"JavaScript"</span>, <span class="tk-s">"SQL"</span>],</span>
+<span class="code-line">  learning: [<span class="tk-s">"React"</span>, <span class="tk-s">"Spring Boot"</span>, <span class="tk-s">"DSA"</span>],</span>
+<span class="code-line">  goal: <span class="tk-s">"2026 internship 🚀"</span></span>
+<span class="code-line">};</span>
+<span class="code-line"><span class="tk-f">navjot</span>.<span class="tk-f">buildProjects</span>(); <span class="cursor"></span></span></code></pre>
+    <div class="code-foot">
+      <span>5 projects built</span><span>4 certifications</span><span>Amritsar, India</span>
+    </div>
   </div>
  </div>
   <a class="scroll-down" href="#about" aria-label="Scroll down">↓</a>
@@ -161,7 +176,7 @@
   </div>
 </div>
 
-<script src="data.js?v=2"></script>
-<script type="module" src="app.js?v=2"></script>
+<script src="data.js?v=4"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

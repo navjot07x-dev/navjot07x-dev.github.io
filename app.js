@@ -1,5 +1,3 @@
-import * as THREE from "three";
-
 const DATA = window.SITE_DATA;
 const P = DATA.profile;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,7 +41,7 @@ $("#learningChips").textContent = (P.currentlyLearning || []).join(" · ");
 $("#heroStats").innerHTML = P.stats.map((s) => `<div><b>${s.value}</b><span>${s.label}</span></div>`).join("");
 $("#aboutText").textContent = P.about;
 $("#aboutMeta").textContent = `🎓 Integrated BCA + MCA · Semester ${DATA.education.semester} of ${DATA.education.totalSemesters}   ·   📍 ${P.location}   ·   ✉️ ${P.email}`;
-$("#footerText").textContent = `© ${new Date().getFullYear()} ${P.name} — Built with Three.js`;
+$("#footerText").textContent = `© ${new Date().getFullYear()} ${P.name} — Built with HTML, CSS & JavaScript`;
 const isRealUrl = (u) => { try { return new URL(u).pathname.replaceAll("/", "").length > 0; } catch { return false; } };
 $("#socials").innerHTML = [
   isRealUrl(P.github) && ["GitHub", P.github],
@@ -322,125 +320,30 @@ $("#contactForm").addEventListener("submit", async (e) => {
   location.href = `mailto:${P.email}?subject=${encodeURIComponent("Project enquiry from " + f.get("name"))}&body=${body}`;
 });
 
-/* ---------- 3D Scene (Three.js) ---------- */
+/* ---------- Hero code card ---------- */
 renderProjects();
 attachTilt();
-initScene();
+initCodeCard();
 
-function initScene() {
-  const canvas = $("#scene"), wrap = $("#scene-wrap");
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  } catch { wrap.style.display = "none"; return; } // graceful fallback: CSS gradient stays
-
-  const isMobile = innerWidth < 768;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 1.75));
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xe8ebff, 0.016);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-  camera.position.set(0, 0, 11.5);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const l1 = new THREE.PointLight(0x8b5cf6, 60); l1.position.set(6, 4, 6); scene.add(l1);
-  const l2 = new THREE.PointLight(0x22d3ee, 50); l2.position.set(-6, -3, 4); scene.add(l2);
-  const l3 = new THREE.PointLight(0xf472b6, 25); l3.position.set(0, -6, 2); scene.add(l3);
-
-  const group = new THREE.Group();
-  group.position.x = 0; // centred inside its card
-  scene.add(group);
-
-  const knot = new THREE.Mesh(
-    new THREE.TorusKnotGeometry(1.55, 0.48, 180, 24),
-    new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.25, metalness: 0.55, flatShading: true })
-  );
-  group.add(knot);
-
-  const cage = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(2.75, 1),
-    new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.35 })
-  );
-  group.add(cage);
-
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(3.4, 0.035, 12, 140),
-    new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.8 })
-  );
-  ring.rotation.x = Math.PI / 2.6;
-  group.add(ring);
-
-  // Floating shards
-  const shardGeo = [new THREE.OctahedronGeometry(0.22), new THREE.TetrahedronGeometry(0.26), new THREE.BoxGeometry(0.3, 0.3, 0.3)];
-  const shardMats = [0x8b5cf6, 0x22d3ee, 0xf472b6].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.6, flatShading: true }));
-  const shards = [];
-  let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < (isMobile ? 10 : 18); i++) {
-    const m = new THREE.Mesh(shardGeo[i % 3], shardMats[i % 3]);
-    const a = rnd() * Math.PI * 2, r = 3.4 + rnd() * 3.2;
-    m.position.set(Math.cos(a) * r, (rnd() - 0.5) * 5, (rnd() - 0.5) * 4 - 1);
-    m.userData = { s: 0.4 + rnd(), p: rnd() * Math.PI * 2, y0: m.position.y };
-    shards.push(m); group.add(m);
+function initCodeCard() {
+  const card = $("#codeCard");
+  if (!card) return;
+  const lines = card.querySelectorAll(".code-line");
+  if (reducedMotion) { lines.forEach((l) => l.classList.add("on")); }
+  else {
+    let i = 0;
+    const step = () => {
+      if (i < lines.length) { lines[i++].classList.add("on"); setTimeout(step, 380); }
+      else setTimeout(() => { lines.forEach((l) => l.classList.remove("on")); i = 0; setTimeout(step, 500); }, 5200);
+    };
+    step();
   }
-
-  // Starfield particles
-  const count = isMobile ? 350 : 800;
-  const pos = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    pos[i * 3] = (rnd() - 0.5) * 30; pos[i * 3 + 1] = (rnd() - 0.5) * 16; pos[i * 3 + 2] = -rnd() * 12 - 2;
-  }
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const stars = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x6366f1, size: 0.05, transparent: true, opacity: 0.6 }));
-  scene.add(stars);
-
-  /* Interaction: mouse parallax + drag to spin (with inertia) */
-  const target = { x: 0, y: 0 };
-  let dragging = false, px = 0, py = 0, velX = 0, velY = 0, extraX = 0, extraY = 0;
-  addEventListener("pointermove", (e) => { target.x = e.clientX / innerWidth - 0.5; target.y = e.clientY / innerHeight - 0.5; }, { passive: true });
-  canvas.addEventListener("pointerdown", (e) => { dragging = true; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    velY = (e.clientX - px) * 0.005; velX = (e.clientY - py) * 0.005;
-    extraY += velY; extraX += velX; px = e.clientX; py = e.clientY;
-  });
-  const endDrag = () => (dragging = false);
-  canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
-
-  /* Resize */
-  function resize() {
-    const w = wrap.clientWidth, h = wrap.clientHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
-    group.position.x = 0;
-    group.position.y = 0;
-  }
-  addEventListener("resize", resize); resize();
-
-  /* Pause rendering when hero is off-screen or tab hidden — saves battery */
-  let visible = true;
-  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(wrap);
-
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
-    if (!visible || document.hidden) return;
-    const t = clock.getElapsedTime();
-    if (!dragging) { extraY += velY; extraX += velX; velY *= 0.95; velX *= 0.95; }
-
-    const scrollP = Math.min(scrollY / innerHeight, 1); // 0→1 through hero
-    knot.rotation.set(t * 0.18 + extraX, t * 0.24 + extraY, 0);
-    cage.rotation.set(-t * 0.1 - extraX * 0.5, -t * 0.14 - extraY * 0.5, 0);
-    ring.rotation.z = t * 0.3;
-    if (!reducedMotion) group.rotation.y += ((target.x * 0.5 + scrollP * 1.2) - group.rotation.y) * 0.04;
-    group.position.y = Math.sin(t * 0.8) * 0.12 - scrollP * 0.35;
-    shards.forEach((m) => {
-      m.rotation.x += 0.01 * m.userData.s; m.rotation.y += 0.013 * m.userData.s;
-      m.position.y = m.userData.y0 + Math.sin(t * m.userData.s + m.userData.p) * 0.35;
+  if (canHover && !reducedMotion) { // gentle tilt toward the cursor
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(900px) rotateY(${x * 5}deg) rotateX(${-y * 5}deg)`;
     });
-    stars.rotation.y = t * 0.012;
-    camera.position.x += (target.x * 1.4 - camera.position.x) * 0.05;
-    camera.position.y += (-target.y * 1.1 - camera.position.y) * 0.05;
-    camera.lookAt(group.position.x * 0.55, 0, 0);
-    renderer.render(scene, camera);
-  });
+    card.addEventListener("pointerleave", () => (card.style.transform = ""));
+  }
 }
