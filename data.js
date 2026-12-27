@@ -23,7 +23,7 @@ window.SITE_DATA = {
     leetcodeUsername: "", // set yours to show the LeetCode stats card
     formspreeId: "", // free at formspree.io — enables real contact-form delivery (else opens mail app)
     about:
-      "I'm a student in the 5-year Integrated BCA + MCA programme at Guru Nanak Dev University, Amritsar, currently in Semester 4 of 10. My strength is turning classroom concepts — OOP, DBMS, data structures, web technologies — into working projects you can actually click and use. I'm exploring software development and AI, and I'm actively looking for internships where I can learn from production code. I love games and AI. Languages: Punjabi (native), Hindi, and English (reading and writing).",
+      "I'm a student in the 5-year Integrated BCA + MCA programme at Guru Nanak Dev University, Amritsar, I have completed Semester 3 of 10, with Semester 4 starting soon. My strength is turning classroom concepts — OOP, DBMS, data structures, web technologies — into working projects you can actually click and use. I'm exploring software development and AI, and I'm actively looking for internships where I can learn from production code. I love games and AI. Languages: Punjabi (native), Hindi, and English (reading and writing).",
     stats: [
       { value: "6", label: "Projects built" },
       { value: "16", label: "Certifications" },
@@ -33,16 +33,16 @@ window.SITE_DATA = {
 
   // ------------------------------------------------------------
   //  YOUR ACADEMIC JOURNEY — add/edit entries here.
-  //  progress = percentage of the degree completed (Sem 4/10 = 40)
+  //  progress = percentage of the degree completed (Sem 3/10 = 30)
   // ------------------------------------------------------------
   education: {
     degree: "Integrated BCA + MCA (5-Year Programme)",
     college: "Guru Nanak Dev University, Amritsar, Punjab",
-    semester: 4,
+    semester: 3,
     totalSemesters: 10,
-    progress: 40,
+    progress: 30,
     summary:
-      "A 5-year dual-degree programme covering computer science foundations in the BCA years, then advanced computing in the MCA years. Currently focused on full-stack development, Java, and building project-based skills alongside coursework.",
+      "A 5-year dual-degree programme covering computer science foundations in the BCA years, then advanced computing in the MCA years. Semester 4 starts soon; currently focused on full-stack development, Java, and building project-based skills alongside coursework.",
   },
 
   // ------------------------------------------------------------
@@ -234,7 +234,7 @@ window.SITE_DATA = {
   // Learning log ("Now") — newest first; add a line each month.
   learningLog: [
     { date: "2026", text: "Redesigned my portfolio — clean light interface, custom project covers, live GitHub section, and this log." },
-    { date: "2026", text: "Learning React and Spring Boot alongside Semester 4 coursework (Java OOP, DBMS, DSA, Web Tech)." },
+    { date: "2026", text: "Learning React and Spring Boot alongside my coursework (Java OOP, DBMS, DSA, Web Tech)." },
     { date: "2026", text: "Completed AI and Generative AI certifications with DeepLearning.AI, IBM, Google and Anthropic — full list on my LinkedIn." },
   ],
 
