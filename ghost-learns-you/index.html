@@ -38,12 +38,14 @@
       <div class="hud-item"><span class="hud-label">Lives</span><strong id="hudLives" aria-label="3 lives">❤️❤️❤️</strong></div>
       <div class="hud-item"><span class="hud-label">Time</span><strong id="hudTime">0:00</strong></div>
       <div class="hud-item"><span class="hud-label">Best</span><strong id="hudBest">0</strong></div>
+      <div class="hud-item hud-learn"><span class="hud-label">Learning</span><strong id="hudLearn">0%</strong></div>
     </div>
 
     <div class="canvas-wrap">
       <canvas id="gameCanvas" width="720" height="560" tabindex="0"
         aria-label="3D maze game. Use arrow keys or W A S D to move, collect all keys, then reach the glowing exit before the ghost catches you."></canvas>
       <canvas id="minimap" width="150" height="120" aria-hidden="true"></canvas>
+      <div id="flash" aria-hidden="true"></div>
       <div id="webglFallback" class="webgl-fallback hidden" role="alert">
         <h3>WebGL unavailable</h3>
         <p>This 3D game needs WebGL. Please try a modern browser with hardware acceleration enabled.
@@ -52,13 +54,13 @@
       <div id="overlay" class="overlay">
         <div class="overlay-box">
           <div class="overlay-ghost" aria-hidden="true">👻</div>
-          <h2 id="overlayTitle">The ghost is watching…</h2>
+          <h2 id="overlayTitle">Loading the maze…</h2>
           <p id="overlayText">Collect every key, then reach the glowing exit.
             The ghost hunts with A* pathfinding — and it <strong>learns your habits</strong>:
             your favourite turns, routes and shortcuts. The longer you play, the better it predicts you.</p>
           <div class="overlay-actions">
-            <button id="btnPlay" class="btn btn-primary" type="button">▶ Play levels</button>
-            <button id="btnDaily" class="btn" type="button">📅 Daily maze</button>
+            <button id="btnPlay" class="btn btn-primary" type="button" disabled>▶ Play levels</button>
+            <button id="btnDaily" class="btn" type="button" disabled>📅 Daily maze</button>
           </div>
           <p class="overlay-hint">Move: WASD / arrow keys · swipe · on-screen pad &nbsp;|&nbsp; P = pause</p>
         </div>
@@ -74,6 +76,10 @@
         <input type="checkbox" id="chkBrain" />
         <span>🧠 See AI brain</span>
       </label>
+      <button id="btnZoomOut" class="btn btn-icon" type="button" aria-label="Zoom camera out">−</button>
+      <button id="btnZoomIn" class="btn btn-icon" type="button" aria-label="Zoom camera in">+</button>
+      <button id="btnFullscreen" class="btn" type="button">⛶ Fullscreen</button>
+      <button id="btnInfo" class="btn" type="button" aria-expanded="false">📊 Info</button>
       <label class="quality">Graphics
         <select id="selQuality" aria-label="Graphics quality">
           <option value="auto">Auto</option>
@@ -95,7 +101,7 @@
     <p id="toast" class="toast" role="status" aria-live="polite"></p>
   </section>
 
-  <aside class="side">
+  <aside class="side" id="sidePanel">
     <section class="panel" aria-label="Ghost learning">
       <h2>👻 Ghost learning</h2>
       <div class="meter" aria-hidden="true"><div id="learnFill" class="meter-fill"></div></div>

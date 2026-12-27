@@ -1,7 +1,7 @@
 # 👻 Ghost Learns You — Adaptive Maze AI
 
 ![Ghost Learns You cover](assets/cover.svg)
-*Cover artwork (SVG), not a screenshot.*
+*Cover artwork (SVG), not a screenshot. Real gameplay/menu/mobile screenshots are kept with the source as `screenshot-gameplay.png`, `screenshot-menu.png`, `screenshot-mobile.png`.*
 
 **▶ Live demo:** https://navjot07x-dev.github.io/ghost-learns-you/
 
@@ -53,9 +53,15 @@ A lantern-lit 3D maze rendered with Three.js (pinned CDN version, no build step)
 | 7 | Planar reflection | Three.js `Reflector` water channel mirroring the scene (quality-gated) |
 | 8 | Water caustics | Animated time-based caustic pattern in the floor shader over wet areas |
 | 9 | Fresnel rim light | View-angle rim term on walls, player, keys and the ghost's translucent shader |
-| 10 | Volumetric fog | *Approximation:* exponential scene fog + layered drifting fog planes |
+| 10 | Volumetric fog | *Approximation:* exponential scene fog + soft drifting mist sprites |
 | 11 | Emissive bloom | UnrealBloomPass post-processing — neon exit sign, lanterns and keys bleed light |
 | 12 | ACES filmic tone mapping | `ACESFilmicToneMapping` for deeper colours and calmer glow |
+
+**Display:** the game fills the viewport (100dvh) on desktop and mobile, with a
+responsive HUD, minimap, fullscreen button, camera zoom (+/− buttons or mouse
+wheel), aspect-aware camera framing for portrait phones, and an info drawer for
+the learning/graphics panels on small screens. Title screen orbits the lantern
+maze; catch/win flashes and a level-intro toast give feedback.
 
 **Quality settings:** Auto / High / Medium / Low, plus toggles for bloom, reflections,
 shadows and fog. Low disables bloom/reflections and reduces shadows so it runs on student

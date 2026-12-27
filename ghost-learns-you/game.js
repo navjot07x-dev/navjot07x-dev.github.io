@@ -80,19 +80,19 @@ clearTimeout(window.__glyBootTimer);
 renderer.shadowMap.enabled = quality !== 'low';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft directional shadows
 renderer.toneMapping = THREE.ACESFilmicToneMapping; // ACES filmic
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.18;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0e22);
-scene.fog = new THREE.FogExp2(0x141a38, 0.016); // volumetric-style fog base
+scene.background = new THREE.Color(0x131a3d);
+scene.fog = new THREE.FogExp2(0x1c2450, 0.010); // gentle distance fog (sprites add volume)
 
-const camera = new THREE.PerspectiveCamera(46, 720 / 560, 0.1, 220);
-camera.position.set(0, 19, 12);
+const camera = new THREE.PerspectiveCamera(48, 720 / 560, 0.1, 220);
+camera.position.set(0, 11.5, 10);
 
-const hemi = new THREE.HemisphereLight(0x8fa3ff, 0x1a1430, 0.55);
+const hemi = new THREE.HemisphereLight(0xa8baff, 0x2a1f3d, 0.95);
 scene.add(hemi);
-const moon = new THREE.DirectionalLight(0xbfd0ff, 1.5);
+const moon = new THREE.DirectionalLight(0xcdd9ff, 1.85);
 moon.castShadow = quality !== 'low';
 moon.shadow.mapSize.set(quality === 'high' ? 2048 : 1024, quality === 'high' ? 2048 : 1024);
 moon.shadow.camera.left = -22; moon.shadow.camera.right = 22;
@@ -101,7 +101,7 @@ moon.shadow.camera.far = 80;
 moon.shadow.bias = -0.0006;
 moon.shadow.radius = 4; // PCF soft
 scene.add(moon); scene.add(moon.target);
-const ambient = new THREE.AmbientLight(0x334, 0.5);
+const ambient = new THREE.AmbientLight(0x8899cc, 0.38);
 scene.add(ambient);
 
 // Post-processing: emissive bloom (quality-gated)
@@ -110,7 +110,7 @@ function setupComposer() {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(size, 0.75, 0.65, 0.82);
+  bloomPass = new UnrealBloomPass(size, 0.42, 0.5, 0.92); // subtle: neon/lanterns only, no blowout
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 }
@@ -198,8 +198,8 @@ const cellToWorld = (x, y, maze) => new THREE.Vector3(
 
 function makeFloor(maze) {
   const w = maze.cols * CELL, d = maze.rows * CELL;
-  const geo = new THREE.PlaneGeometry(w + 30, d + 30, 1, 1);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x2b3358, roughness: 0.82, metalness: 0.05 });
+  const geo = new THREE.PlaneGeometry(w + 4, d + 4, 1, 1);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x3f477c, roughness: 0.82, metalness: 0.05 });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = timeUniform;
     shader.vertexShader = shader.vertexShader
@@ -224,17 +224,17 @@ function makeFloor(maze) {
           vec2 cellUV = abs(fract(vWorldPos.xz / ${CELL.toFixed(1)}) - 0.5);
           float edge = smoothstep(0.44, 0.5, max(cellUV.x, cellUV.y));
           float grain = glyFbm(vWorldPos * 2.2);
-          diffuseColor.rgb *= 0.78 + 0.44 * grain;
-          diffuseColor.rgb *= 1.0 - edge * 0.45; // stone tile grooves + corner AO feel
-          float puddle = smoothstep(0.60, 0.76, glyFbm(vWorldPos * 0.42 + 3.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05,0.10,0.22), puddle * 0.85);
+          diffuseColor.rgb *= 0.86 + 0.28 * grain;
+          diffuseColor.rgb *= 1.0 - edge * 0.28; // stone tile grooves + corner AO feel
+          float puddle = smoothstep(0.68, 0.84, glyFbm(vWorldPos * 0.42 + 3.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.17,0.34), puddle * 0.8);
           // 8) Water caustics on wet/submerged areas (time-based)
           float ca = glyCaustic(vWorldPos.xz * 1.15, uTime);
-          diffuseColor.rgb += vec3(0.35,0.65,0.85) * ca * puddle * 0.55;
+          diffuseColor.rgb += vec3(0.35,0.65,0.85) * ca * puddle * 0.32;
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         {
-          float puddle = smoothstep(0.60, 0.76, glyFbm(vWorldPos * 0.42 + 3.0));
+          float puddle = smoothstep(0.68, 0.84, glyFbm(vWorldPos * 0.42 + 3.0));
           roughnessFactor = mix(0.88, 0.08, puddle); // glossy puddles, matte dry stone
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -250,7 +250,16 @@ function makeFloor(maze) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
   mesh.receiveShadow = true;
-  return mesh;
+  // Plain dark outer ground so the maze sits in a night garden, not a smear
+  const outer = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({ color: 0x141b3d, roughness: 1 }));
+  outer.rotation.x = -Math.PI / 2;
+  outer.position.y = -0.04;
+  outer.receiveShadow = true;
+  const group = new THREE.Group();
+  group.add(outer); group.add(mesh);
+  return group;
 }
 
 function makeWalls(maze) {
@@ -268,33 +277,89 @@ function makeWalls(maze) {
     color: 0xffffff, roughness: 0.78, metalness: 0.04,
   }), { grain: 0.5, groove: 0.9, roughVar: 0.6, rim: 0.22, ao: 0.62 });
   const inst = new THREE.InstancedMesh(geo, mat, segs.length);
+  const capMat = enhanceMaterial(new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.62, metalness: 0.05,
+  }), { grain: 0.3, groove: 0.5, roughVar: 0.4, rim: 0.3, ao: 0.25 });
+  const caps = new THREE.InstancedMesh(geo, capMat, segs.length);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  const wood = new THREE.Color(0x7a5230);
-  const stone = new THREE.Color(0x5d6884);
+  const wood = new THREE.Color(0xa06a3a);
+  const stone = new THREE.Color(0x8d99b5);
+  const capWood = new THREE.Color(0xb9834d);
+  const capStone = new THREE.Color(0xaab8d8);
   const tmpC = new THREE.Color();
   segs.forEach((s, i) => {
     const centre = cellToWorld(s.x, s.y, maze);
-    const h = 2.15 + ((s.x * 31 + s.y * 17) % 5) * 0.07;
+    const h = 1.22 + ((s.x * 31 + s.y * 17) % 5) * 0.045; // low walls: characters stay visible
     let pos, scale;
     if (s.horiz) {
       pos = new THREE.Vector3(centre.x, h / 2, centre.z + s.edge * CELL / 2);
-      scale = new THREE.Vector3(CELL + 0.34, h, 0.34);
+      scale = new THREE.Vector3(CELL + 0.30, h, 0.30);
     } else {
       pos = new THREE.Vector3(centre.x + s.edge * CELL / 2, h / 2, centre.z);
-      scale = new THREE.Vector3(0.34, h, CELL + 0.34);
+      scale = new THREE.Vector3(0.30, h, CELL + 0.30);
     }
     m.compose(pos, q, scale);
     inst.setMatrixAt(i, m);
     const hash = ((s.x * 73856093) ^ (s.y * 19349663) ^ (s.horiz ? 83492791 : 0)) >>> 0;
-    tmpC.copy(hash % 3 === 0 ? stone : wood).offsetHSL(0, 0, ((hash % 40) - 20) / 400);
+    const isStone = hash % 3 === 0;
+    tmpC.copy(isStone ? stone : wood).offsetHSL(0, 0, ((hash % 40) - 20) / 400);
     inst.setColorAt(i, tmpC);
+    // Lighter trim cap along the wall top so the maze reads clearly from above
+    const capScale = s.horiz
+      ? new THREE.Vector3(CELL + 0.34, 0.10, 0.38)
+      : new THREE.Vector3(0.38, 0.10, CELL + 0.34);
+    m.compose(new THREE.Vector3(pos.x, h + 0.055, pos.z), q, capScale);
+    caps.setMatrixAt(i, m);
+    caps.setColorAt(i, isStone ? capStone : capWood);
   });
   inst.castShadow = quality !== 'low';
   inst.receiveShadow = true;
   inst.instanceMatrix.needsUpdate = true;
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  return inst;
+  caps.castShadow = quality !== 'low';
+  caps.receiveShadow = true;
+  caps.instanceMatrix.needsUpdate = true;
+  if (caps.instanceColor) caps.instanceColor.needsUpdate = true;
+  const group = new THREE.Group();
+  group.add(inst); group.add(caps);
+  // Corner posts where walls meet — lantern-maze timber framing
+  const postPts = new Map();
+  segs.forEach((s) => {
+    const c = cellToWorld(s.x, s.y, maze);
+    const ends = s.horiz
+      ? [[c.x - CELL / 2, c.z + s.edge * CELL / 2], [c.x + CELL / 2, c.z + s.edge * CELL / 2]]
+      : [[c.x + s.edge * CELL / 2, c.z - CELL / 2], [c.x + s.edge * CELL / 2, c.z + CELL / 2]];
+    ends.forEach(([px, pz]) => {
+      const k = px.toFixed(2) + ',' + pz.toFixed(2);
+      postPts.set(k, (postPts.get(k) || 0) + 1);
+    });
+  });
+  const postList = [...postPts.entries()].filter(([, n]) => n >= 2)
+    .map(([k]) => k.split(',').map(Number));
+  if (postList.length) {
+    const postGeo = new THREE.CylinderGeometry(0.14, 0.16, 1.52, 10);
+    const postMat = enhanceMaterial(new THREE.MeshStandardMaterial({
+      color: 0x6e4a2a, roughness: 0.8,
+    }), { grain: 0.4, groove: 0.7, rim: 0.25, ao: 0.5 });
+    const posts = new THREE.InstancedMesh(postGeo, postMat, postList.length);
+    const ballGeo = new THREE.SphereGeometry(0.17, 12, 10);
+    const balls = new THREE.InstancedMesh(ballGeo, capMat, postList.length);
+    postList.forEach(([px, pz], i) => {
+      m.compose(new THREE.Vector3(px, 0.76, pz), q, new THREE.Vector3(1, 1, 1));
+      posts.setMatrixAt(i, m);
+      m.compose(new THREE.Vector3(px, 1.58, pz), q, new THREE.Vector3(1, 0.82, 1));
+      balls.setMatrixAt(i, m);
+      balls.setColorAt(i, capWood);
+    });
+    posts.castShadow = quality !== 'low';
+    posts.receiveShadow = true;
+    posts.instanceMatrix.needsUpdate = true;
+    balls.instanceMatrix.needsUpdate = true;
+    if (balls.instanceColor) balls.instanceColor.needsUpdate = true;
+    group.add(posts); group.add(balls);
+  }
+  return group;
 }
 
 // Paper lantern with subsurface-scattering approximation:
@@ -328,7 +393,7 @@ function makeLantern() {
         float fres = pow(1.0 - abs(dot(vNormal, vView)), 2.0);
         float ribs = 0.88 + 0.12 * sin(vUv.x * 62.83);
         float flicker = 0.94 + 0.06 * sin(uTime * 7.0 + vUv.y * 9.0);
-        vec3 col = uColor * (0.55 + 1.5 * wrap) * ribs * flicker + uColor * fres * 0.7;
+        vec3 col = uColor * (0.42 + 0.85 * wrap) * ribs * flicker + uColor * fres * 0.35;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -336,7 +401,7 @@ function makeLantern() {
   shade.position.y = 1.85;
   group.add(shade);
   const cap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.36, 0.36, 0.07, 18),
+    new THREE.CylinderGeometry(0.30, 0.33, 0.07, 18),
     new THREE.MeshStandardMaterial({ color: 0x2c2016, roughness: 0.85 }));
   cap.position.y = 2.19;
   group.add(cap);
@@ -348,7 +413,7 @@ function makeExitSign() {
   const portal = new THREE.Mesh(
     new THREE.TorusGeometry(0.78, 0.09, 14, 42),
     new THREE.MeshStandardMaterial({
-      color: 0x0c2b26, emissive: 0x2affd5, emissiveIntensity: 2.6, roughness: 0.3,
+      color: 0x0c2b26, emissive: 0x2affd5, emissiveIntensity: 1.7, roughness: 0.3,
     }));
   portal.position.y = 1.15;
   group.add(portal);
@@ -371,9 +436,9 @@ function makeExitSign() {
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(1.7, 0.53),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
-  sign.position.y = 2.35;
+  sign.position.y = 2.15;
   group.add(sign);
-  const light = new THREE.PointLight(0x2affd5, 14, 9, 1.8);
+  const light = new THREE.PointLight(0x2affd5, 6.5, 8, 1.8);
   light.position.y = 1.4;
   group.add(light);
   group.userData = { portal, disc, sign };
@@ -465,7 +530,7 @@ function lanternShadeMaterial(colorHex) {
         float fres = pow(1.0 - abs(dot(vNormal, vView)), 2.0);
         float ribs = 0.86 + 0.14 * sin(vUv.x * 62.83);
         float flicker = 0.93 + 0.07 * sin(uTime * 8.0 + vUv.y * 9.0);
-        vec3 col = uColor * (0.6 + 1.65 * wrap) * ribs * flicker + uColor * fres * 0.8;
+        vec3 col = uColor * (0.45 + 0.95 * wrap) * ribs * flicker + uColor * fres * 0.4;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -598,7 +663,7 @@ function makePlayer() {
   part(lantern, charGeo.cylinder, packDark, 0, -0.385, 0, 0.16, 0.04, 0.16);
   part(lantern, charGeo.sphereLow,
     new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), 0, -0.24, 0, 0.055).castShadow = false;
-  const lamp = new THREE.PointLight(0xffc27d, 7.5, 8.5, 1.85);
+  const lamp = new THREE.PointLight(0xffc27d, 4.2, 7.5, 1.85);
   lamp.position.y = -0.24;
   lantern.add(lamp);
 
@@ -830,7 +895,7 @@ function makeGhost() {
   }
   stars.position.y = 1.86;
 
-  const glow = new THREE.PointLight(0x8fa8ff, 8, 8, 1.9);
+  const glow = new THREE.PointLight(0x8fa8ff, 4.5, 7.5, 1.9);
   glow.position.y = 1.15;
   rig.add(glow);
   const blob = contactBlob(0.54, 0.30);
@@ -1099,7 +1164,7 @@ function buildWorld(maze, keys, exit, rng) {
     lantern.position.set(p.x + 0.62, 0, p.z + 0.62);
     group.add(lantern);
     if (i < (quality === 'high' ? 5 : 3)) {
-      const light = new THREE.PointLight(0xffa64d, 11, 9.5, 1.9);
+      const light = new THREE.PointLight(0xffa64d, 6.0, 9, 1.9);
       light.position.set(p.x + 0.62, 1.9, p.z + 0.62);
       group.add(light);
       lanternLights.push(light);
@@ -1110,7 +1175,7 @@ function buildWorld(maze, keys, exit, rng) {
   let reflector = null;
   if (quality !== 'low') {
     try {
-      reflector = new Reflector(new THREE.PlaneGeometry(maze.cols * CELL * 0.92, 1.35), {
+      reflector = new Reflector(new THREE.PlaneGeometry(maze.cols * CELL * 0.92, 1.05), {
         clipBias: 0.003,
         textureWidth: quality === 'high' ? 1024 : 512,
         textureHeight: quality === 'high' ? 1024 : 512,
@@ -1119,31 +1184,49 @@ function buildWorld(maze, keys, exit, rng) {
       reflector.rotation.x = -Math.PI / 2;
       reflector.position.y = 0.035;
       reflector.material.transparent = true;
-      reflector.material.opacity = 0.55;
+      reflector.material.opacity = 0.34;
       group.add(reflector);
     } catch (e) { reflector = null; }
   }
 
-  // Volumetric-style fog: layered drifting transparent planes
+  // Volumetric-style fog: soft drifting mist sprites (no hard-edged planes)
   const fogPlanes = [];
   if (quality !== 'low') {
-    const fogMat = new THREE.MeshBasicMaterial({
-      color: 0x8fa3d8, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide,
-    });
-    for (let i = 0; i < 7; i++) {
-      const plane = new THREE.Mesh(
-        new THREE.PlaneGeometry(maze.cols * CELL * 0.9, 2.6), fogMat);
-      plane.position.set((rng() - 0.5) * 8, 0.9 + rng() * 0.9, (rng() - 0.5) * maze.rows * CELL * 0.8);
-      plane.rotation.y = rng() * Math.PI;
-      group.add(plane);
-      fogPlanes.push(plane);
+    const mistCanvas = document.createElement('canvas');
+    mistCanvas.width = mistCanvas.height = 128;
+    const mctx = mistCanvas.getContext('2d');
+    const mgrad = mctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    mgrad.addColorStop(0, 'rgba(200,214,255,0.85)');
+    mgrad.addColorStop(0.55, 'rgba(170,190,240,0.35)');
+    mgrad.addColorStop(1, 'rgba(160,185,235,0)');
+    mctx.fillStyle = mgrad;
+    mctx.fillRect(0, 0, 128, 128);
+    const mistTex = new THREE.CanvasTexture(mistCanvas);
+    const mistCount = quality === 'high' ? 42 : 26;
+    for (let i = 0; i < mistCount; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: mistTex, transparent: true, depthWrite: false,
+        opacity: 0.05 + rng() * 0.06,
+      });
+      const sprite = new THREE.Sprite(mat);
+      const sc = 3.2 + rng() * 4.5;
+      sprite.scale.set(sc, sc * 0.42, 1);
+      sprite.position.set(
+        (rng() - 0.5) * maze.cols * CELL * 0.95,
+        0.35 + rng() * 0.8,
+        (rng() - 0.5) * maze.rows * CELL * 0.95);
+      sprite.userData.baseX = sprite.position.x;
+      sprite.userData.phase = rng() * Math.PI * 2;
+      group.add(sprite);
+      fogPlanes.push(sprite);
     }
   }
 
   const keyMeshes = keys.map((k) => {
     const mesh = makeKey();
     const p = cellToWorld(k.x, k.y, maze);
-    mesh.position.set(p.x, 0.85, p.z);
+    mesh.position.set(p.x, 0.95, p.z);
+    mesh.scale.setScalar(1.25);
     group.add(mesh);
     return { ...k, mesh, taken: false };
   });
@@ -1153,6 +1236,24 @@ function buildWorld(maze, keys, exit, rng) {
   exitMesh.position.copy(ep);
   group.add(exitMesh);
 
+  // Fireflies drifting over the night garden around the maze
+  {
+    const n = quality === 'low' ? 40 : 110;
+    const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = (rng() - 0.5) * (maze.cols * CELL + 26);
+      pos[i * 3 + 1] = 0.6 + rng() * 3.4;
+      pos[i * 3 + 2] = (rng() - 0.5) * (maze.rows * CELL + 26);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const flies = new THREE.Points(geo, new THREE.PointsMaterial({
+      color: 0xffd98a, size: 0.14, transparent: true, opacity: 0.8,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
+    }));
+    flies.userData.isFireflies = true;
+    group.add(flies);
+  }
   scene.add(group);
   world = { group, keyMeshes, exitMesh, lanternLights, reflector, fogPlanes };
   applyGraphicsToggles();
@@ -1259,6 +1360,8 @@ const player = { cell: { x: 0, y: 0 }, from: null, to: null, t: 0, dir: 'right',
 const ghost = { cell: { x: 0, y: 0 }, from: null, to: null, t: 0, dir: 'left', pos: new THREE.Vector3(), replanIn: 0 };
 const playerMesh = makePlayer();
 const ghostMesh = makeGhost();
+playerMesh.scale.setScalar(1.3); // readable at gameplay zoom, taller than walls
+ghostMesh.scale.setScalar(1.26);
 scene.add(playerMesh);
 scene.add(ghostMesh);
 playerMesh.visible = false;
@@ -1457,12 +1560,23 @@ function tryStartGhostMove() {
   }
 }
 
+function flash(color) {
+  const f = $('flash');
+  f.style.background = color;
+  f.style.transition = 'none';
+  f.style.opacity = '0.34';
+  requestAnimationFrame(() => {
+    f.style.transition = 'opacity .5s ease';
+    f.style.opacity = '0';
+  });
+}
 function caught() {
   if (performance.now() < game.invulnUntil || game.state !== 'playing') return;
   setCharState('player', 'caught');
   setCharState('ghost', 'triumphant');
   game.lives--;
   sfx.caught();
+  flash('radial-gradient(circle, transparent 40%, rgba(255,60,90,.85) 100%)');
   updateHUD();
   if (game.lives <= 0) {
     gameOver();
@@ -1485,6 +1599,7 @@ function completeLevel() {
   const timeBonus = Math.max(0, 300 - Math.floor(game.time) * 2);
   game.score += 250 + timeBonus;
   sfx.win();
+  flash('radial-gradient(circle, transparent 40%, rgba(42,255,213,.8) 100%)');
   store.set('gly-learner', learner.serialize());
   if (game.score > best.score) {
     best = { score: game.score, level: game.level };
@@ -1508,6 +1623,8 @@ function completeLevel() {
           startLevel(game.level + 1, 'levels');
           game.state = 'playing';
           hideOverlay();
+          toast(`Level ${game.level} — collect ${game.keysTotal} key${game.keysTotal > 1 ? 's' : ''}. The ghost predicts further now…`);
+          canvas.focus();
         } },
        { label: '📋 Copy score', action: shareScore }]);
   }
@@ -1546,6 +1663,7 @@ function updateHUD() {
   $('hudLives').setAttribute('aria-label', game.lives + ' lives');
   $('hudTime').textContent = formatTime(game.time);
   $('hudBest').textContent = best.score;
+  $('hudLearn').textContent = learner.learningPercent() + '%';
 }
 function learnMessage(pct) {
   if (pct < 8) return 'the ghost knows nothing about you yet.';
@@ -1557,6 +1675,7 @@ function learnMessage(pct) {
 function updateLearnPanel() {
   const pct = learner.learningPercent();
   $('learnFill').style.width = pct + '%';
+  $('hudLearn').textContent = pct + '%';
   $('learnPct').textContent = pct + '%';
   $('learnText').textContent = learnMessage(pct);
   $('statTurn').textContent = learner.model.observations > 4 ? learner.favouriteTurn() : '—';
@@ -1695,7 +1814,7 @@ function applyGraphicsToggles() {
   renderer.shadowMap.enabled = shadowsOn;
   moon.castShadow = shadowsOn;
   scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
-  scene.fog.density = $('chkFog').checked ? (quality === 'low' ? 0.008 : 0.016) : 0.0;
+  scene.fog.density = $('chkFog').checked ? (quality === 'low' ? 0.006 : 0.010) : 0.0;
   if (world) world.fogPlanes.forEach((p) => { p.visible = $('chkFog').checked; });
 }
 ['chkBloom', 'chkReflect', 'chkShadows', 'chkFog'].forEach((id) =>
@@ -1709,18 +1828,41 @@ $('selQuality').addEventListener('change', (e) => {
 
 function resize() {
   const wrap = canvas.parentElement;
-  const w = Math.min(wrap.clientWidth, 980);
-  const h = Math.round(w * 0.78);
+  const w = Math.max(280, wrap.clientWidth);
+  const h = Math.max(240, wrap.clientHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : quality === 'medium' ? 1.5 : 1);
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
-  canvas.style.width = w + 'px';
-  canvas.style.height = h + 'px';
   camera.aspect = w / h;
+  camera.fov = camera.aspect < 0.75 ? 62 : camera.aspect < 1.05 ? 56 : 48;
   camera.updateProjectionMatrix();
   if (composer) composer.setSize(w, h);
 }
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+document.addEventListener('fullscreenchange', () => setTimeout(resize, 60));
+if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(canvas.parentElement);
+
+// Zoom + fullscreen + info drawer
+$('btnZoomIn').addEventListener('click', () => { userZoom = Math.max(0.65, userZoom * 0.85); });
+$('btnZoomOut').addEventListener('click', () => { userZoom = Math.min(1.5, userZoom * 1.18); });
+canvas.addEventListener('wheel', (e) => {
+  if (game.state !== 'playing') return;
+  e.preventDefault();
+  userZoom = Math.max(0.65, Math.min(1.5, userZoom * (e.deltaY > 0 ? 1.08 : 0.93)));
+}, { passive: false });
+$('btnFullscreen').addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (e) { toast('Fullscreen is not available in this browser.'); }
+  setTimeout(resize, 80);
+});
+$('btnInfo').addEventListener('click', () => {
+  const side = $('sidePanel');
+  const open = side.classList.toggle('open');
+  $('btnInfo').setAttribute('aria-expanded', String(open));
+});
 
 // ---------------- Minimap ----------------
 const minimap = $('minimap');
@@ -1757,16 +1899,47 @@ function drawMinimap() {
 
 // ---------------- Camera ----------------
 const camTarget = new THREE.Vector3();
+const CAM_H = 9.8, CAM_BACK = 10.4; // ~49 degree pitch, player large on screen
+let userZoom = 1; // +/- buttons, 0.65 (close) .. 1.5 (far)
+function camDist() {
+  const aspect = camera.aspect || 1.3;
+  const aspectFactor = aspect < 0.75 ? 1.38 : aspect < 1.05 ? 1.2 : aspect < 1.35 ? 1.07 : 1;
+  return aspectFactor * userZoom;
+}
 function snapCamera() {
   camTarget.copy(player.pos);
-  camera.position.set(player.pos.x, 16.5, player.pos.z + 11.0);
-  camera.lookAt(player.pos.x, 0, player.pos.z - 1.2);
+  const d = camDist();
+  camera.position.set(player.pos.x, CAM_H * d, player.pos.z + CAM_BACK * d);
+  camera.lookAt(player.pos.x, 0.4, player.pos.z - 1.0);
 }
 function updateCamera(dt) {
-  camTarget.lerp(player.pos, 1 - Math.pow(0.0015, dt));
-  const desired = new THREE.Vector3(camTarget.x, 16.5, camTarget.z + 11.0);
-  camera.position.lerp(desired, 1 - Math.pow(0.0015, dt));
-  camera.lookAt(camTarget.x, 0, camTarget.z - 1.2);
+  if (game.state === 'menu' && game.maze) {
+    // Title-screen orbit: whole lantern maze + both characters in frame
+    const t = performance.now() / 1000;
+    const r = Math.max(game.maze.cols, game.maze.rows) * CELL * 0.62;
+    camera.position.set(Math.sin(t * 0.07) * r * 0.35, r * 0.95, r * 0.85);
+    camera.lookAt(0, 0.3, 0);
+    moon.position.set(14, 26, 8);
+    moon.target.position.set(0, 0, 0);
+    return;
+  }
+  // Look-ahead: bias the follow target toward the player's heading
+  const ahead = player.pos.clone();
+  if (player.to && game.maze) {
+    const tp = cellToWorld(player.to.x, player.to.y, game.maze);
+    ahead.lerp(tp, 0.55);
+  }
+  camTarget.lerp(ahead, 1 - Math.pow(0.002, dt));
+  if (game.maze) {
+    const mx = Math.max(0, game.maze.cols * CELL / 2 - 4.6);
+    const mz = Math.max(0, game.maze.rows * CELL / 2 - 3.6);
+    camTarget.x = Math.max(-mx, Math.min(mx, camTarget.x));
+    camTarget.z = Math.max(-mz, Math.min(mz, camTarget.z));
+  }
+  const d = camDist();
+  const desired = new THREE.Vector3(camTarget.x, CAM_H * d, camTarget.z + CAM_BACK * d);
+  camera.position.lerp(desired, 1 - Math.pow(0.002, dt));
+  camera.lookAt(camTarget.x, 0.4, camTarget.z - 1.0);
   moon.position.set(camTarget.x + 14, 26, camTarget.z + 8);
   moon.target.position.copy(camTarget);
 }
@@ -1828,18 +2001,18 @@ function animate(ts) {
       if (km.taken) return;
       if (!reducedMotion) {
         km.mesh.rotation.y = elapsed * 2.2 + i;
-        km.mesh.position.y = 0.85 + Math.sin(elapsed * 3 + i * 1.7) * 0.1;
+        km.mesh.position.y = 0.95 + Math.sin(elapsed * 3 + i * 1.7) * 0.1;
       }
     });
     const ex = world.exitMesh.userData;
     if (ex && !reducedMotion) {
       ex.portal.rotation.z = elapsed * 0.7;
       ex.disc.material.opacity = 0.16 + 0.1 * Math.sin(elapsed * 2.6);
-      ex.sign.position.y = 2.35 + Math.sin(elapsed * 1.8) * 0.06;
+      ex.sign.position.y = 2.15 + Math.sin(elapsed * 1.8) * 0.06;
     }
     if (!reducedMotion) {
-      world.fogPlanes.forEach((p, i) => {
-        p.position.x += Math.sin(elapsed * 0.12 + i * 2.1) * dt * 0.35;
+      world.fogPlanes.forEach((p) => {
+        p.position.x = p.userData.baseX + Math.sin(elapsed * 0.14 + p.userData.phase) * 0.9;
       });
       if (predictMarker.visible) {
         const s = 1 + Math.sin(elapsed * 6) * 0.14;
@@ -1861,6 +2034,9 @@ function animate(ts) {
 $('btnMute').textContent = muted ? '🔇 Sound off' : '🔊 Sound on';
 startLevel(1, 'levels');
 game.state = 'menu';
+$('overlayTitle').textContent = 'The ghost is watching…';
+$('btnPlay').disabled = false;
+$('btnDaily').disabled = false;
 resize();
 updateHUD();
 updateLearnPanel();
