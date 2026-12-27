@@ -69,6 +69,7 @@
 
     <div class="controls">
       <button id="btnPause" class="btn" type="button" aria-pressed="false">⏸ Pause</button>
+      <button id="btnInfo" class="btn" type="button" aria-expanded="false">📊 Info</button>
       <button id="btnRestart" class="btn" type="button">↻ Restart level</button>
       <button id="btnShare" class="btn" type="button">📋 Copy score</button>
       <button id="btnMute" class="btn" type="button" aria-pressed="false">🔊 Sound on</button>
@@ -79,7 +80,6 @@
       <button id="btnZoomOut" class="btn btn-icon" type="button" aria-label="Zoom camera out">−</button>
       <button id="btnZoomIn" class="btn btn-icon" type="button" aria-label="Zoom camera in">+</button>
       <button id="btnFullscreen" class="btn" type="button">⛶ Fullscreen</button>
-      <button id="btnInfo" class="btn" type="button" aria-expanded="false">📊 Info</button>
       <label class="quality">Graphics
         <select id="selQuality" aria-label="Graphics quality">
           <option value="auto">Auto</option>
@@ -102,6 +102,7 @@
   </section>
 
   <aside class="side" id="sidePanel">
+    <button id="btnCloseInfo" class="btn btn-small drawer-close" type="button">✕ Close info</button>
     <section class="panel" aria-label="Ghost learning">
       <h2>👻 Ghost learning</h2>
       <div class="meter" aria-hidden="true"><div id="learnFill" class="meter-fill"></div></div>
@@ -147,7 +148,7 @@
       <p><strong>A* pathfinding</strong> finds the ghost's shortest route through the maze, replanned several times a second.</p>
       <p><strong>Behaviour learning</strong> (honest version — no neural network): the ghost records your turn choices at intersections, the directions you favour, and a heatmap of where you like to go. It then <strong>simulates you forward</strong> a few steps using those habits and runs to intercept where you'll <em>probably</em> be — cutting off your favourite routes.</p>
       <p>Turn on <strong>“See AI brain”</strong> to watch its path, your heatmap, and its predicted target live.</p>
-      <p class="fine">Built with vanilla JavaScript + Canvas by <a href="https://navjot07x-dev.github.io/" target="_blank" rel="noopener">Navjot Singh</a> (GNDU, Amritsar). Logic is unit-tested — see the repo.</p>
+      <p class="fine">Built with vanilla JavaScript + Three.js by <a href="https://navjot07x-dev.github.io/" target="_blank" rel="noopener">Navjot Singh</a> (GNDU, Amritsar). Logic is unit-tested — see the repo.</p>
     </section>
   </aside>
 </main>

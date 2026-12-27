@@ -80,19 +80,19 @@ clearTimeout(window.__glyBootTimer);
 renderer.shadowMap.enabled = quality !== 'low';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft directional shadows
 renderer.toneMapping = THREE.ACESFilmicToneMapping; // ACES filmic
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.12;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x131a3d);
-scene.fog = new THREE.FogExp2(0x1c2450, 0.010); // gentle distance fog (sprites add volume)
+scene.background = new THREE.Color(0x101c3f);
+scene.fog = new THREE.FogExp2(0x1b2a52, 0.0085); // gentle distance fog (sprites add volume)
 
 const camera = new THREE.PerspectiveCamera(48, 720 / 560, 0.1, 220);
 camera.position.set(0, 11.5, 10);
 
-const hemi = new THREE.HemisphereLight(0xa8baff, 0x2a1f3d, 0.95);
+const hemi = new THREE.HemisphereLight(0xa9bfff, 0x1e3228, 0.82);
 scene.add(hemi);
-const moon = new THREE.DirectionalLight(0xcdd9ff, 1.85);
+const moon = new THREE.DirectionalLight(0xcdd9ff, 1.55);
 moon.castShadow = quality !== 'low';
 moon.shadow.mapSize.set(quality === 'high' ? 2048 : 1024, quality === 'high' ? 2048 : 1024);
 moon.shadow.camera.left = -22; moon.shadow.camera.right = 22;
@@ -107,6 +107,11 @@ scene.add(ambient);
 // Post-processing: emissive bloom (quality-gated)
 let composer = null, bloomPass = null;
 function setupComposer() {
+  if (composer) {
+    composer.passes.forEach((pass) => { if (pass.dispose) pass.dispose(); });
+    if (composer.renderTarget1) composer.renderTarget1.dispose();
+    if (composer.renderTarget2) composer.renderTarget2.dispose();
+  }
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -191,6 +196,59 @@ function enhanceMaterial(mat, opts) {
 }
 const timeUniform = { value: 0 };
 
+// Sky: gradient dome + moon + stars so the horizon is never empty void
+{
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { uTime: timeUniform },
+    vertexShader: `varying vec3 vPos; void main(){ vPos = position;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `varying vec3 vPos;
+      void main(){
+        float h = clamp(normalize(vPos).y, -0.12, 1.0);
+        vec3 horizon = vec3(0.16,0.28,0.42);
+        vec3 mid = vec3(0.07,0.13,0.32);
+        vec3 zenith = vec3(0.02,0.04,0.16);
+        vec3 col = mix(horizon, mid, smoothstep(0.0,0.28,h));
+        col = mix(col, zenith, smoothstep(0.25,0.85,h));
+        col += vec3(0.20,0.10,0.02) * pow(max(0.0,1.0-abs(h-0.02)*5.0),2.0); // warm horizon glow
+        gl_FragColor = vec4(col,1.0);
+      }`,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), skyMat);
+  sky.renderOrder = -10;
+  scene.add(sky);
+  // Moon disc + halo, high north-east so it is in frame looking over the maze
+  const moonCv = document.createElement('canvas'); moonCv.width = moonCv.height = 256;
+  const mctx2 = moonCv.getContext('2d');
+  const mg = mctx2.createRadialGradient(128,128,30,128,128,128);
+  mg.addColorStop(0,'rgba(255,248,220,1)'); mg.addColorStop(0.28,'rgba(255,240,200,0.95)');
+  mg.addColorStop(0.34,'rgba(220,225,255,0.35)'); mg.addColorStop(1,'rgba(200,210,255,0)');
+  mctx2.fillStyle = mg; mctx2.fillRect(0,0,256,256);
+  mctx2.fillStyle = 'rgba(210,200,170,0.5)';
+  [[108,108,16],[148,140,11],[124,158,8]].forEach(([x,y,r])=>{mctx2.beginPath();mctx2.arc(x,y,r,0,7);mctx2.fill();});
+  const moonSpr = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(moonCv), transparent: true, depthWrite: false, fog: false }));
+  moonSpr.scale.set(34,34,1);
+  moonSpr.position.set(38, 44, -95);
+  scene.add(moonSpr);
+  // Stars
+  const starN = 700, starPos = new Float32Array(starN*3);
+  for (let i=0;i<starN;i++){
+    const th = Math.random()*Math.PI*2, ph = Math.acos(Math.random()*0.92);
+    const r = 140;
+    starPos[i*3] = r*Math.sin(ph)*Math.cos(th);
+    starPos[i*3+1] = r*Math.cos(ph)+4;
+    starPos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color:0xdfe8ff,size:0.55,sizeAttenuation:true,transparent:true,opacity:0.85,fog:false,depthWrite:false}));
+  scene.add(stars);
+}
+
+
 // ---------------- World building ----------------
 let world = null; // { group, keys:[], exitMesh, lanternLights:[], reflector, fogPlanes:[] }
 const cellToWorld = (x, y, maze) => new THREE.Vector3(
@@ -199,7 +257,7 @@ const cellToWorld = (x, y, maze) => new THREE.Vector3(
 function makeFloor(maze) {
   const w = maze.cols * CELL, d = maze.rows * CELL;
   const geo = new THREE.PlaneGeometry(w + 4, d + 4, 1, 1);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x3f477c, roughness: 0.82, metalness: 0.05 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x36434f, roughness: 0.9, metalness: 0.04 });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = timeUniform;
     shader.vertexShader = shader.vertexShader
@@ -222,12 +280,17 @@ function makeFloor(maze) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
           vec2 cellUV = abs(fract(vWorldPos.xz / ${CELL.toFixed(1)}) - 0.5);
-          float edge = smoothstep(0.44, 0.5, max(cellUV.x, cellUV.y));
+          float edge = smoothstep(0.46, 0.5, max(cellUV.x, cellUV.y));
           float grain = glyFbm(vWorldPos * 2.2);
-          diffuseColor.rgb *= 0.86 + 0.28 * grain;
-          diffuseColor.rgb *= 1.0 - edge * 0.28; // stone tile grooves + corner AO feel
-          float puddle = smoothstep(0.68, 0.84, glyFbm(vWorldPos * 0.42 + 3.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.17,0.34), puddle * 0.8);
+          vec2 cellId = floor(vWorldPos.xz / ${CELL.toFixed(1)});
+          float cellHash = glyHash(vec3(cellId, 4.7));
+          diffuseColor.rgb *= 0.82 + 0.36 * cellHash; // per-stone tint variation
+          diffuseColor.rgb *= 0.88 + 0.24 * grain;
+          float moss = smoothstep(0.55, 0.8, glyFbm(vWorldPos * 0.9 + 11.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16,0.30,0.20), moss * 0.45);
+          diffuseColor.rgb *= 1.0 - edge * 0.34; // stone joints + corner AO feel
+          float puddle = smoothstep(0.70, 0.86, glyFbm(vWorldPos * 0.42 + 3.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.08,0.20,0.30), puddle * 0.8);
           // 8) Water caustics on wet/submerged areas (time-based)
           float ca = glyCaustic(vWorldPos.xz * 1.15, uTime);
           diffuseColor.rgb += vec3(0.35,0.65,0.85) * ca * puddle * 0.32;
@@ -253,7 +316,7 @@ function makeFloor(maze) {
   // Plain dark outer ground so the maze sits in a night garden, not a smear
   const outer = new THREE.Mesh(
     new THREE.PlaneGeometry(240, 240),
-    new THREE.MeshStandardMaterial({ color: 0x141b3d, roughness: 1 }));
+    new THREE.MeshStandardMaterial({ color: 0x1d3328, roughness: 1 }));
   outer.rotation.x = -Math.PI / 2;
   outer.position.y = -0.04;
   outer.receiveShadow = true;
@@ -283,10 +346,10 @@ function makeWalls(maze) {
   const caps = new THREE.InstancedMesh(geo, capMat, segs.length);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  const wood = new THREE.Color(0xa06a3a);
-  const stone = new THREE.Color(0x8d99b5);
-  const capWood = new THREE.Color(0xb9834d);
-  const capStone = new THREE.Color(0xaab8d8);
+  const wood = new THREE.Color(0x7c4c26);
+  const stone = new THREE.Color(0x5b687e);
+  const capWood = new THREE.Color(0x96622f);
+  const capStone = new THREE.Color(0x8494b0);
   const tmpC = new THREE.Color();
   segs.forEach((s, i) => {
     const centre = cellToWorld(s.x, s.y, maze);
@@ -374,7 +437,7 @@ function makeLantern() {
   group.add(post);
   const shadeMat = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { uTime: timeUniform, uColor: { value: new THREE.Color(0xffb45e) } },
+    uniforms: { uTime: timeUniform, uColor: { value: new THREE.Color(0xff9a3d) } },
     vertexShader: `
       varying vec3 vNormal; varying vec3 vView; varying vec2 vUv;
       void main(){
@@ -393,7 +456,7 @@ function makeLantern() {
         float fres = pow(1.0 - abs(dot(vNormal, vView)), 2.0);
         float ribs = 0.88 + 0.12 * sin(vUv.x * 62.83);
         float flicker = 0.94 + 0.06 * sin(uTime * 7.0 + vUv.y * 9.0);
-        vec3 col = uColor * (0.42 + 0.85 * wrap) * ribs * flicker + uColor * fres * 0.35;
+        vec3 col = uColor * (0.55 + 0.95 * wrap) * ribs * flicker + uColor * fres * 0.4;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -401,9 +464,9 @@ function makeLantern() {
   shade.position.y = 1.85;
   group.add(shade);
   const cap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.30, 0.33, 0.07, 18),
-    new THREE.MeshStandardMaterial({ color: 0x2c2016, roughness: 0.85 }));
-  cap.position.y = 2.19;
+    new THREE.ConeGeometry(0.42, 0.26, 18),
+    new THREE.MeshStandardMaterial({ color: 0x9a4a2e, roughness: 0.8 }));
+  cap.position.y = 2.28;
   group.add(cap);
   return group;
 }
@@ -448,7 +511,7 @@ function makeExitSign() {
 function makeKey() {
   const group = new THREE.Group();
   const gold = enhanceMaterial(new THREE.MeshStandardMaterial({
-    color: 0xffc94d, emissive: 0xa86e00, emissiveIntensity: 0.85,
+    color: 0xffd166, emissive: 0xc47f00, emissiveIntensity: 1.35,
     roughness: 0.28, metalness: 0.75,
   }), { grain: 0.12, groove: 0.2, rim: 0.6, rimColor: 'vec3(1.0,0.8,0.3)', ao: 0.1 });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.075, 12, 28), gold);
@@ -895,7 +958,7 @@ function makeGhost() {
   }
   stars.position.y = 1.86;
 
-  const glow = new THREE.PointLight(0x8fa8ff, 4.5, 7.5, 1.9);
+  const glow = new THREE.PointLight(0x8fa8ff, 2.6, 6.5, 1.9);
   glow.position.y = 1.15;
   rig.add(glow);
   const blob = contactBlob(0.54, 0.30);
@@ -926,6 +989,7 @@ function animatePlayer(dt, elapsed, ghostDist) {
   u.panic += (panicTarget - u.panic) * Math.min(1, dt * 5);
   const panic = u.panic;
   const celebrate = game.state === 'levelComplete' || game.state === 'dailyComplete';
+  if (charState.player === 'caught' && charState.playerT >= 1.0) setCharState('player', 'idle');
   const caughtState = charState.player === 'caught' && charState.playerT < 1.0;
   charState.playerT += dt;
 
@@ -1137,15 +1201,221 @@ function animateGhost(dt, elapsed, ghostDist) {
 }
 
 
+
+// Night-garden environment around the maze: grass, stone apron, fence,
+// pine trees, bamboo, rocks, bushes, distant hills — so the maze sits in a
+// place instead of floating on a slab in empty void. Tall planting stays on
+// the north/east/west sides; the south (camera) side stays low.
+function makeEnvironment(maze, rng) {
+  const group = new THREE.Group();
+  const W = maze.cols * CELL, D = maze.rows * CELL;
+  const dummy = new THREE.Object3D();
+  const tmpC = new THREE.Color();
+
+  // Grass ground with procedural variation (fbm grain via enhanceMaterial)
+  const grass = new THREE.Mesh(
+    new THREE.CircleGeometry(95, 40),
+    enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0x1c3527, roughness: 1 }),
+      { grain: 0.65, groove: 0.35, roughVar: 0.25, rim: 0.06, ao: 0.15 }));
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.y = -0.06;
+  grass.receiveShadow = true;
+  group.add(grass);
+
+  // Stone apron framing the maze slab
+  const apron = new THREE.Mesh(
+    new THREE.BoxGeometry(W + 3.4, 0.22, D + 3.4),
+    enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0x39465c, roughness: 0.92 }),
+      { grain: 0.5, groove: 0.7, roughVar: 0.4, rim: 0.15, ao: 0.3 }));
+  apron.position.y = -0.12;
+  apron.receiveShadow = true;
+  group.add(apron);
+  const trim = new THREE.Mesh(
+    new THREE.BoxGeometry(W + 3.9, 0.12, D + 3.9),
+    enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0x6e4a2a, roughness: 0.8 }),
+      { grain: 0.4, groove: 0.6, rim: 0.2, ao: 0.2 }));
+  trim.position.y = -0.2;
+  trim.receiveShadow = true;
+  group.add(trim);
+
+  // Perimeter fence (posts + two rails) just outside the apron
+  const fx = W / 2 + 2.6, fz = D / 2 + 2.6;
+  const fenceMat = enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0x74502e, roughness: 0.85 }),
+    { grain: 0.45, groove: 0.7, rim: 0.2, ao: 0.4 });
+  const postGeo = new THREE.CylinderGeometry(0.09, 0.11, 1.05, 8);
+  const fencePts = [];
+  for (let x = -fx; x <= fx; x += 2.2) { fencePts.push([x, -fz]); fencePts.push([x, fz]); }
+  for (let z = -fz + 2.2; z <= fz - 2.2; z += 2.2) { fencePts.push([-fx, z]); fencePts.push([fx, z]); }
+  const fencePosts = new THREE.InstancedMesh(postGeo, fenceMat, fencePts.length);
+  fencePts.forEach(([x, z], i) => {
+    dummy.position.set(x, 0.52, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1);
+    dummy.updateMatrix(); fencePosts.setMatrixAt(i, dummy.matrix);
+  });
+  fencePosts.castShadow = quality !== 'low'; fencePosts.receiveShadow = true;
+  group.add(fencePosts);
+  [[0, -fz, W + 5.2, 0], [0, fz, W + 5.2, 0], [-fx, 0, D + 5.2, 1], [fx, 0, D + 5.2, 1]].forEach(([x, z, len, rot]) => {
+    [0.42, 0.82].forEach((y) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.09, 0.07), fenceMat);
+      rail.position.set(x, y, z); rail.rotation.y = rot ? Math.PI / 2 : 0;
+      rail.castShadow = quality !== 'low';
+      group.add(rail);
+    });
+  });
+
+  // Scatter helper: ring positions outside the fence, south side kept low
+  function ringPos(minGap, maxGap, allowSouthTall) {
+    for (let tries = 0; tries < 24; tries++) {
+      const side = Math.floor(rng() * 4); // 0 north,1 east,2 south,3 west
+      if (side === 2 && !allowSouthTall && rng() < 0.85) continue;
+      const gap = minGap + rng() * (maxGap - minGap);
+      const along = (rng() - 0.5) * 2;
+      if (side === 0) return [along * (fx + 8), -fz - gap];
+      if (side === 2) return [along * (fx + 8), fz + gap];
+      if (side === 1) return [fx + gap, along * (fz + 8)];
+      return [-fx - gap, along * (fz + 8)];
+    }
+    return [fx + 6, -fz - 6];
+  }
+
+  // Pine trees: instanced trunks + 3 stacked cones each
+  const treeN = quality === 'low' ? 26 : 52;
+  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.26, 1.6, 8);
+  const trunkMat = enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0x5d3f24, roughness: 0.95 }),
+    { grain: 0.5, groove: 0.8, rim: 0.15, ao: 0.5 });
+  const coneGeo = new THREE.ConeGeometry(1, 1, 10);
+  const leafMat = enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }),
+    { grain: 0.55, groove: 0.5, rim: 0.28, rimColor: 'vec3(0.35,0.7,0.55)', ao: 0.45 });
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeN);
+  const cones = new THREE.InstancedMesh(coneGeo, leafMat, treeN * 3);
+  const pineA = new THREE.Color(0x143d2b), pineB = new THREE.Color(0x1f5c3d);
+  for (let i = 0; i < treeN; i++) {
+    const [x, z] = ringPos(4.5, 22, false);
+    const s = 0.75 + rng() * 1.15;
+    dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+    dummy.position.set(x, 0.8 * s, z); dummy.scale.set(s, s, s);
+    dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+    for (let k = 0; k < 3; k++) {
+      const r = (1.55 - k * 0.42) * s, h = 2.1 * s;
+      dummy.position.set(x, (1.5 + k * 1.15) * s + h / 2 - 0.4 * s, z);
+      dummy.scale.set(r, h, r);
+      dummy.updateMatrix(); cones.setMatrixAt(i * 3 + k, dummy.matrix);
+      tmpC.copy(pineA).lerp(pineB, rng());
+      cones.setColorAt(i * 3 + k, tmpC);
+    }
+  }
+  trunks.castShadow = cones.castShadow = quality !== 'low';
+  cones.receiveShadow = true;
+  group.add(trunks); group.add(cones);
+
+  // Bamboo clusters (thin green stalks with node rings via colour banding)
+  const bambooN = quality === 'low' ? 22 : 48;
+  const bambooGeo = new THREE.CylinderGeometry(0.085, 0.1, 1, 7);
+  const bambooMat = enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }),
+    { grain: 0.3, groove: 0.4, rim: 0.35, rimColor: 'vec3(0.4,0.8,0.5)', ao: 0.4 });
+  const bamboo = new THREE.InstancedMesh(bambooGeo, bambooMat, bambooN);
+  const bamA = new THREE.Color(0x2c5f36), bamB = new THREE.Color(0x4a8548);
+  for (let i = 0; i < bambooN; i++) {
+    const [x, z] = ringPos(3.5, 13, false);
+    const h = 2.4 + rng() * 2.2;
+    dummy.position.set(x + (rng() - 0.5) * 1.4, h / 2, z + (rng() - 0.5) * 1.4);
+    dummy.rotation.set((rng() - 0.5) * 0.07, 0, (rng() - 0.5) * 0.07);
+    dummy.scale.set(1, h, 1);
+    dummy.updateMatrix(); bamboo.setMatrixAt(i, dummy.matrix);
+    tmpC.copy(bamA).lerp(bamB, rng());
+    bamboo.setColorAt(i, tmpC);
+  }
+  bamboo.castShadow = quality !== 'low';
+  group.add(bamboo);
+
+  // Bushes + rocks (south side gets these low ones too)
+  const bushN = quality === 'low' ? 30 : 64;
+  const bushGeo = new THREE.IcosahedronGeometry(0.55, 1);
+  const bushes = new THREE.InstancedMesh(bushGeo, leafMat, bushN);
+  for (let i = 0; i < bushN; i++) {
+    const [x, z] = ringPos(0.7, 7, true);
+    const s = 0.7 + rng() * 1.3;
+    dummy.position.set(x, 0.32 * s, z);
+    dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+    dummy.scale.set(s, s * 0.72, s);
+    dummy.updateMatrix(); bushes.setMatrixAt(i, dummy.matrix);
+    tmpC.copy(pineA).lerp(pineB, rng()).offsetHSL(0.02, 0, 0.02);
+    bushes.setColorAt(i, tmpC);
+  }
+  bushes.castShadow = quality !== 'low'; bushes.receiveShadow = true;
+  group.add(bushes);
+
+  const rockN = 34;
+  const rockGeo = new THREE.DodecahedronGeometry(0.5, 0);
+  const rockMat = enhanceMaterial(new THREE.MeshStandardMaterial({ color: 0x77839c, roughness: 0.95 }),
+    { grain: 0.55, groove: 0.8, rim: 0.2, ao: 0.5 });
+  const rocks = new THREE.InstancedMesh(rockGeo, rockMat, rockN);
+  for (let i = 0; i < rockN; i++) {
+    const [x, z] = ringPos(0.5, 12, true);
+    const s = 0.35 + rng() * 1.1;
+    dummy.position.set(x, 0.18 * s, z);
+    dummy.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+    dummy.scale.set(s, s * 0.75, s);
+    dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix);
+  }
+  rocks.castShadow = quality !== 'low'; rocks.receiveShadow = true;
+  group.add(rocks);
+
+  // Grass tufts: small crossed cones scattered near the maze
+  const tuftN = quality === 'low' ? 120 : 320;
+  const tuftGeo = new THREE.ConeGeometry(0.16, 0.5, 5);
+  const tufts = new THREE.InstancedMesh(tuftGeo, bambooMat, tuftN);
+  for (let i = 0; i < tuftN; i++) {
+    const [x, z] = ringPos(-1.6, 14, true);
+    const s = 0.7 + rng() * 1.2;
+    dummy.position.set(x, 0.22 * s, z);
+    dummy.rotation.set((rng() - 0.5) * 0.35, rng() * 3, (rng() - 0.5) * 0.35);
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix(); tufts.setMatrixAt(i, dummy.matrix);
+    tmpC.copy(bamA).lerp(bamB, rng());
+    tufts.setColorAt(i, tmpC);
+  }
+  group.add(tufts);
+
+  // Distant hill silhouettes in the fog (north + sides)
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0x1a2c4e, roughness: 1 });
+  for (let i = 0; i < 9; i++) {
+    const ang = Math.PI * (0.95 + i * 0.14) + rng() * 0.1; // behind maze (north arc)
+    const dist = 62 + rng() * 26;
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(16 + rng() * 14, 13 + rng() * 12, 7), hillMat);
+    hill.position.set(Math.cos(ang) * dist, 2.5, Math.sin(ang) * dist - 14);
+    hill.rotation.y = rng() * 3;
+    group.add(hill);
+  }
+
+  // Perimeter standing lanterns along the fence (warm pools, no extra lights)
+  const perim = [];
+  for (let x = -fx; x <= fx; x += 7.5) { perim.push([x, -fz - 0.9]); perim.push([x, fz + 0.9]); }
+  for (let z = -fz + 7.5; z <= fz - 7.5; z += 7.5) { perim.push([-fx - 0.9, z]); perim.push([fx + 0.9, z]); }
+  perim.forEach(([x, z]) => {
+    const lantern = makeLantern();
+    lantern.position.set(x, 0, z);
+    lantern.scale.setScalar(1.15);
+    group.add(lantern);
+  });
+
+  return group;
+}
+
 function buildWorld(maze, keys, exit, rng) {
   if (world) {
     scene.remove(world.group);
     world.group.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
-      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => mt.dispose());
+      if (o.isInstancedMesh && o.dispose) o.dispose();
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => {
+        if (mt.map) mt.map.dispose();
+        mt.dispose();
+      });
     });
+    if (world.reflector && world.reflector.dispose) world.reflector.dispose();
   }
   const group = new THREE.Group();
+  group.add(makeEnvironment(maze, rng));
   group.add(makeFloor(maze));
   group.add(makeWalls(maze));
 
@@ -1153,16 +1423,33 @@ function buildWorld(maze, keys, exit, rng) {
   const lanternCells = [];
   const shuffled = maze.cells.slice().sort(() => rng() - 0.5);
   for (const c of shuffled) {
-    if (lanternCells.length >= Math.min(10, Math.floor(maze.cols * maze.rows / 26))) break;
-    if (lanternCells.some((o) => Math.abs(o.x - c.x) + Math.abs(o.y - c.y) < 5)) continue;
+    if (lanternCells.length >= Math.min(16, Math.floor(maze.cols * maze.rows / 15))) break;
+    if (lanternCells.some((o) => Math.abs(o.x - c.x) + Math.abs(o.y - c.y) < 4)) continue;
     lanternCells.push(c);
   }
   const lanternLights = [];
+  // Warm light-pool discs under lanterns (cheap glow, no extra lights)
+  const poolCv = document.createElement('canvas'); poolCv.width = poolCv.height = 128;
+  const pctx = poolCv.getContext('2d');
+  const pgrad = pctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  pgrad.addColorStop(0, 'rgba(255,176,92,0.55)');
+  pgrad.addColorStop(0.55, 'rgba(255,150,70,0.20)');
+  pgrad.addColorStop(1, 'rgba(255,140,60,0)');
+  pctx.fillStyle = pgrad; pctx.fillRect(0, 0, 128, 128);
+  const poolTex = new THREE.CanvasTexture(poolCv);
+  const poolGeo = new THREE.PlaneGeometry(4.6, 4.6);
   lanternCells.forEach((c, i) => {
     const lantern = makeLantern();
     const p = cellToWorld(c.x, c.y, maze);
     lantern.position.set(p.x + 0.62, 0, p.z + 0.62);
     group.add(lantern);
+    const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({
+      map: poolTex, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, opacity: 0.85 }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(p.x + 0.62, 0.045, p.z + 0.62);
+    pool.renderOrder = 2;
+    group.add(pool);
     if (i < (quality === 'high' ? 5 : 3)) {
       const light = new THREE.PointLight(0xffa64d, 6.0, 9, 1.9);
       light.position.set(p.x + 0.62, 1.9, p.z + 0.62);
@@ -1175,16 +1462,16 @@ function buildWorld(maze, keys, exit, rng) {
   let reflector = null;
   if (quality !== 'low') {
     try {
-      reflector = new Reflector(new THREE.PlaneGeometry(maze.cols * CELL * 0.92, 1.05), {
+      reflector = new Reflector(new THREE.PlaneGeometry(maze.cols * CELL * 0.92, 0.72), {
         clipBias: 0.003,
         textureWidth: quality === 'high' ? 1024 : 512,
         textureHeight: quality === 'high' ? 1024 : 512,
-        color: 0x2a3d66,
+        color: 0x22385a,
       });
       reflector.rotation.x = -Math.PI / 2;
       reflector.position.y = 0.035;
       reflector.material.transparent = true;
-      reflector.material.opacity = 0.34;
+      reflector.material.opacity = 0.26;
       group.add(reflector);
     } catch (e) { reflector = null; }
   }
@@ -1225,8 +1512,8 @@ function buildWorld(maze, keys, exit, rng) {
   const keyMeshes = keys.map((k) => {
     const mesh = makeKey();
     const p = cellToWorld(k.x, k.y, maze);
-    mesh.position.set(p.x, 0.95, p.z);
-    mesh.scale.setScalar(1.25);
+    mesh.position.set(p.x, 1.0, p.z);
+    mesh.scale.setScalar(1.2);
     group.add(mesh);
     return { ...k, mesh, taken: false };
   });
@@ -1287,6 +1574,7 @@ function updateBrainOverlay() {
   if (brainPathLine) {
     brainGroup.remove(brainPathLine);
     brainPathLine.geometry.dispose();
+    brainPathLine.material.dispose();
     brainPathLine = null;
   }
   if (game.ghostPath && game.ghostPath.length > 1) {
@@ -1301,6 +1589,8 @@ function updateBrainOverlay() {
   if (brainHeat) {
     brainGroup.remove(brainHeat);
     brainHeat.geometry.dispose();
+    brainHeat.material.dispose();
+    if (brainHeat.dispose) brainHeat.dispose();
     brainHeat = null;
   }
   const maxHeat = Math.max(1, ...game.heat.values());
@@ -1344,6 +1634,7 @@ const game = {
   score: 0,
   lives: 3,
   time: 0,
+  levelTime: 0,
   maze: null,
   cfg: null,
   keysTotal: 0,
@@ -1355,13 +1646,15 @@ const game = {
   strategy: 'chasing you',
   invulnUntil: 0,
   dailySeed: null,
+  levelSeed: null,
+  levelSnapshot: null,
 };
-const player = { cell: { x: 0, y: 0 }, from: null, to: null, t: 0, dir: 'right', queued: null, pos: new THREE.Vector3() };
+const player = { cell: { x: 0, y: 0 }, from: null, to: null, t: 0, dir: 'right', queued: null, queuedAt: 0, intent: false, wasMoving: false, pos: new THREE.Vector3() };
 const ghost = { cell: { x: 0, y: 0 }, from: null, to: null, t: 0, dir: 'left', pos: new THREE.Vector3(), replanIn: 0 };
 const playerMesh = makePlayer();
 const ghostMesh = makeGhost();
-playerMesh.scale.setScalar(1.3); // readable at gameplay zoom, taller than walls
-ghostMesh.scale.setScalar(1.26);
+playerMesh.scale.setScalar(1.45); // readable at gameplay zoom, taller than walls
+ghostMesh.scale.setScalar(1.4);
 scene.add(playerMesh);
 scene.add(ghostMesh);
 playerMesh.visible = false;
@@ -1395,20 +1688,23 @@ function placeKeysAndExit(maze, cfg, rng) {
   return { exit, keys };
 }
 
-function startLevel(level, mode) {
+function startLevel(level, mode, seedOverride, snapshot) {
   game.mode = mode;
   game.level = level;
   const cfg = mode === 'daily' ? L.levelConfig(3) : L.levelConfig(level);
   game.cfg = cfg;
   let seed;
   if (mode === 'daily') {
-    const today = new Date();
-    game.dailySeed = 'ghost-daily-' + today.getFullYear() + '-' +
-      String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    const today = new Date(); // UTC date: same daily maze for everyone worldwide
+    game.dailySeed = 'ghost-daily-' + today.getUTCFullYear() + '-' +
+      String(today.getUTCMonth() + 1).padStart(2, '0') + '-' + String(today.getUTCDate()).padStart(2, '0');
     seed = game.dailySeed;
   } else {
-    seed = 'ghost-level-' + level + '-' + Math.floor(Math.random() * 1e9);
+    seed = seedOverride || ('ghost-level-' + level + '-' + Math.floor(Math.random() * 1e9));
   }
+  game.levelSeed = seed;
+  if (snapshot) { game.score = snapshot.score; game.lives = snapshot.lives; game.time = snapshot.time; }
+  game.levelSnapshot = { score: game.score, lives: game.lives, time: game.time };
   const rng = L.makeRng(seed);
   game.maze = L.generateMaze(cfg.cols, cfg.rows, rng);
   const { exit, keys } = placeKeysAndExit(game.maze, cfg, rng);
@@ -1416,18 +1712,20 @@ function startLevel(level, mode) {
   game.keysTotal = keys.length;
   game.keysGot = 0;
   game.heat = new Map();
+  game.levelTime = 0;
   buildWorld(game.maze, keys, exit, rng);
 
   player.cell = { x: 0, y: 0 };
   player.from = player.to = null;
   player.dir = 'right';
   player.queued = null;
+  player.intent = false; player.wasMoving = false;
   ghost.cell = { x: cfg.cols - 1, y: 0 };
   ghost.from = ghost.to = null;
   ghost.replanIn = 0;
   game.ghostPath = null;
   game.predicted = null;
-  game.invulnUntil = performance.now() + 1200;
+  game.invulnUntil = game.time + 1.2;
   setCharState('player', 'idle');
   setCharState('ghost', 'hunting');
   playerMesh.visible = true;
@@ -1445,6 +1743,7 @@ function startRun(mode) {
   startLevel(1, mode);
   game.state = 'playing';
   hideOverlay();
+  resetPauseBtn();
   canvas.focus();
   toast(mode === 'daily' ? 'Daily maze — same seed for everyone today. Good luck!' : 'Collect the keys. The ghost is learning…');
 }
@@ -1461,27 +1760,35 @@ function syncEntityPositions(elapsed) {
   playerMesh.position.set(player.pos.x, 0, player.pos.z);
   const dirAngle = { right: Math.PI / 2, left: -Math.PI / 2, down: 0, up: Math.PI }[player.dir];
   playerMesh.rotation.y += ((dirAngle - playerMesh.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * 0.25;
-  const invuln = performance.now() < game.invulnUntil;
-  playerMesh.visible = !invuln || charState.player === 'caught' || Math.floor(performance.now() / 140) % 2 === 0;
+  const invuln = game.time < game.invulnUntil;
+  playerMesh.visible = !invuln || Math.floor(game.time / 0.14) % 2 === 0;
   ghostMesh.position.set(ghost.pos.x, 0.10, ghost.pos.z);
   const gAngle = { right: Math.PI / 2, left: -Math.PI / 2, down: 0, up: Math.PI }[ghost.dir];
   ghostMesh.rotation.y += ((gAngle - ghostMesh.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * 0.18;
 }
 
 function tryStartPlayerMove() {
-  if (player.to) return;
-  const order = [player.queued, player.dir].filter(Boolean);
+  if (player.to || !player.intent) return; // never auto-move before first input
+  const fresh = performance.now() - player.queuedAt < 350;
+  // From standstill only the pressed direction counts (no wrong-way fallback);
+  // while running, a fresh buffered turn wins, else keep heading.
+  const order = player.wasMoving
+    ? (fresh ? [player.queued, player.dir] : [player.dir]).filter(Boolean)
+    : [player.queued].filter(Boolean);
   for (const dir of order) {
     if (L.canMove(game.maze, player.cell.x, player.cell.y, dir)) {
       const d = L.DIR_BY_NAME[dir];
       player.from = { ...player.cell };
       player.to = { x: player.cell.x + d.dx, y: player.cell.y + d.dy };
       player.t = 0;
-      player.prevDir = player.dir;
+      player.prevDir = player.wasMoving ? player.dir : dir;
       player.dir = dir;
+      player.wasMoving = true;
+      if (dir === player.queued) player.queued = null;
       return;
     }
   }
+  player.intent = false; player.wasMoving = false; player.queued = null; // blocked: stop until next input
 }
 
 function onPlayerArrive() {
@@ -1506,8 +1813,9 @@ function onPlayerArrive() {
     }
   });
   // Exit
-  if (game.keysGot >= game.keysTotal && cell.x === game.exit.x && cell.y === game.exit.y) {
-    completeLevel();
+  if (cell.x === game.exit.x && cell.y === game.exit.y) {
+    if (game.keysGot >= game.keysTotal) completeLevel();
+    else toast(`🔒 Exit locked — collect ${game.keysTotal - game.keysGot} more key${game.keysTotal - game.keysGot > 1 ? 's' : ''} first.`);
   }
 }
 
@@ -1571,7 +1879,7 @@ function flash(color) {
   });
 }
 function caught() {
-  if (performance.now() < game.invulnUntil || game.state !== 'playing') return;
+  if (game.time < game.invulnUntil || game.state !== 'playing') return;
   setCharState('player', 'caught');
   setCharState('ghost', 'triumphant');
   game.lives--;
@@ -1586,17 +1894,19 @@ function caught() {
   player.cell = { x: 0, y: 0 };
   player.from = player.to = null;
   player.queued = null;
+  player.intent = false; player.wasMoving = false;
   ghost.cell = { x: game.cfg.cols - 1, y: 0 };
   ghost.from = ghost.to = null;
   game.ghostPath = null;
-  game.invulnUntil = performance.now() + 2200;
+  game.predicted = null; game.strategy = 'chasing you';
+  game.invulnUntil = game.time + 2.2;
   syncEntityPositions(0);
   snapCamera();
 }
 
 function completeLevel() {
   setCharState('player', 'celebrate');
-  const timeBonus = Math.max(0, 300 - Math.floor(game.time) * 2);
+  const timeBonus = Math.max(0, 300 - Math.floor(game.levelTime) * 2);
   game.score += 250 + timeBonus;
   sfx.win();
   flash('radial-gradient(circle, transparent 40%, rgba(42,255,213,.8) 100%)');
@@ -1605,17 +1915,18 @@ function completeLevel() {
     best = { score: game.score, level: game.level };
     store.set('gly-best', best);
   }
-  updateHUD();
   if (game.mode === 'daily') {
     game.state = 'dailyComplete';
+    updateHUD();
     showOverlay('Daily maze cleared! 🏆',
-      `Score ${game.score} · Time ${formatTime(game.time)} · Ghost learning ${learner.learningPercent()}%. ` +
+      `Score ${game.score} · Time ${formatTime(game.levelTime)} · Ghost learning ${learner.learningPercent()}%. ` +
       'Copy your score and challenge a friend — same maze for everyone today.',
       [{ label: '📋 Copy score', action: shareScore },
        { label: '▶ Play levels', action: () => startRun('levels') }]);
   } else {
     game.state = 'levelComplete';
     game.lives = Math.min(3, game.lives + 1);
+    updateHUD();
     showOverlay(`Level ${game.level} cleared! 🎉`,
       `Score ${game.score} (time bonus +${timeBonus}) · Ghost learning ${learner.learningPercent()}% — ` +
       `it knows your favourite turn is “${learner.favouriteTurn()}”. Next maze is bigger, and it predicts further ahead.`,
@@ -1663,7 +1974,11 @@ function updateHUD() {
   $('hudLives').setAttribute('aria-label', game.lives + ' lives');
   $('hudTime').textContent = formatTime(game.time);
   $('hudBest').textContent = best.score;
-  $('hudLearn').textContent = learner.learningPercent() + '%';
+  const pct = learner.learningPercent();
+  $('hudLearn').textContent = pct + '%';
+  if (pct !== updateHUD._lastPct || learner.model.observations !== updateHUD._lastObs) {
+    updateHUD._lastPct = pct; updateHUD._lastObs = learner.model.observations; updateLearnPanel();
+  }
 }
 function learnMessage(pct) {
   if (pct < 8) return 'the ghost knows nothing about you yet.';
@@ -1707,16 +2022,22 @@ function hideOverlay() { $('overlay').classList.add('hidden'); }
 
 async function shareScore() {
   const where = game.mode === 'daily'
-    ? `daily maze ${game.dailySeed.replace('ghost-daily-', '')}`
+    ? `daily maze ${(game.dailySeed || '').replace('ghost-daily-', '')}`
     : `level ${game.level}`;
   const text = `👻 Ghost Learns You — score ${game.score} on ${where}, ` +
-    `time ${formatTime(game.time)}, ghost learning ${learner.learningPercent()}%. ` +
+    `time ${formatTime(game.levelTime)}, ghost learning ${learner.learningPercent()}%. ` +
     `Can you outsmart a ghost that learns your habits? https://navjot07x-dev.github.io/ghost-learns-you/`;
   try {
     await navigator.clipboard.writeText(text);
     toast('Score copied — paste it anywhere to challenge a friend!');
   } catch (e) {
-    toast(text);
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.readOnly = true;
+    ta.style.cssText = 'position:fixed;inset:auto 12px 12px 12px;z-index:99;padding:10px;border-radius:10px;';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    toast('Copy your score from the box below.');
+    setTimeout(() => ta.remove(), 12000);
   }
 }
 
@@ -1726,13 +2047,15 @@ const KEY_DIRS = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
 };
 window.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (KEY_DIRS[e.code]) {
     e.preventDefault();
-    player.queued = KEY_DIRS[e.code];
+    player.queued = KEY_DIRS[e.code]; player.intent = true; player.queuedAt = performance.now();
     if (game.state === 'playing') tryStartPlayerMove();
   } else if (e.code === 'KeyP' || e.code === 'Escape') {
     togglePause();
-  } else if (e.code === 'Space' && game.state === 'menu') {
+  } else if (e.code === 'Space' && game.state === 'menu' && tag !== 'BUTTON') {
     e.preventDefault();
     startRun('levels');
   }
@@ -1740,7 +2063,7 @@ window.addEventListener('keydown', (e) => {
 document.querySelectorAll('.dpad button').forEach((btn) => {
   const set = (e) => {
     e.preventDefault();
-    player.queued = btn.dataset.dir;
+    player.queued = btn.dataset.dir; player.intent = true; player.queuedAt = performance.now();
     if (game.state === 'playing') tryStartPlayerMove();
   };
   btn.addEventListener('pointerdown', set);
@@ -1755,12 +2078,16 @@ canvas.addEventListener('touchmove', (e) => {
   const dx = e.touches[0].clientX - touchStart.x;
   const dy = e.touches[0].clientY - touchStart.y;
   if (Math.hypot(dx, dy) < 24) return;
-  player.queued = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  player.queued = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); player.intent = true; player.queuedAt = performance.now();
   if (game.state === 'playing') tryStartPlayerMove();
   touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   e.preventDefault();
 }, { passive: false });
 
+function resetPauseBtn() {
+  $('btnPause').textContent = '⏸ Pause';
+  $('btnPause').setAttribute('aria-pressed', 'false');
+}
 function togglePause() {
   if (game.state === 'playing') {
     game.state = 'paused';
@@ -1768,7 +2095,7 @@ function togglePause() {
     $('btnPause').setAttribute('aria-pressed', 'true');
     showOverlay('Paused ⏸', 'The ghost waits. It is patient. It is learning.',
       [{ label: '▶ Resume', action: togglePause },
-       { label: '↻ Restart level', action: () => { startLevel(game.level, game.mode); game.state = 'playing'; hideOverlay(); } }]);
+       { label: '↻ Restart level', action: () => { startLevel(game.level, game.mode, game.levelSeed, game.levelSnapshot); game.state = 'playing'; hideOverlay(); resetPauseBtn(); } }]);
   } else if (game.state === 'paused') {
     game.state = 'playing';
     $('btnPause').textContent = '⏸ Pause';
@@ -1781,10 +2108,11 @@ $('btnPlay').addEventListener('click', () => startRun('levels'));
 $('btnDaily').addEventListener('click', () => startRun('daily'));
 $('btnPause').addEventListener('click', togglePause);
 $('btnRestart').addEventListener('click', () => {
-  if (!game.maze) { startRun('levels'); return; }
-  startLevel(game.level, game.mode);
+  if (!game.maze || (game.state !== 'playing' && game.state !== 'paused')) { startRun(game.mode); return; }
+  startLevel(game.level, game.mode, game.levelSeed, game.levelSnapshot);
   game.state = 'playing';
   hideOverlay();
+  resetPauseBtn();
   canvas.focus();
 });
 $('btnShare').addEventListener('click', shareScore);
@@ -1792,6 +2120,7 @@ $('btnMute').addEventListener('click', () => {
   muted = !muted;
   store.set('gly-muted', muted);
   $('btnMute').textContent = muted ? '🔇 Sound off' : '🔊 Sound on';
+$('btnMute').setAttribute('aria-pressed', String(muted));
   $('btnMute').setAttribute('aria-pressed', String(muted));
 });
 $('chkBrain').addEventListener('change', (e) => {
@@ -1801,19 +2130,25 @@ $('chkBrain').addEventListener('change', (e) => {
 $('btnResetLearn').addEventListener('click', () => {
   learner.reset();
   store.set('gly-learner', learner.serialize());
-  updateLearnPanel();
+  game.predicted = null; game.strategy = 'chasing you';
+  $('statStrategy').textContent = game.strategy;
+  updateLearnPanel(); updateHUD();
   toast('Ghost memory wiped. It knows nothing about you… for now.');
 });
 
 // ---------------- Graphics quality / toggles ----------------
 function applyGraphicsToggles() {
+  const low = quality === 'low';
+  ['chkBloom', 'chkReflect', 'chkShadows'].forEach((id) => { $(id).disabled = low; });
   const bloomOn = $('chkBloom').checked && quality !== 'low';
   if (bloomPass) bloomPass.enabled = bloomOn;
   if (world && world.reflector) world.reflector.visible = $('chkReflect').checked && quality !== 'low';
   const shadowsOn = $('chkShadows').checked && quality !== 'low';
-  renderer.shadowMap.enabled = shadowsOn;
+  if (renderer.shadowMap.enabled !== shadowsOn) {
+    renderer.shadowMap.enabled = shadowsOn;
+    scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+  }
   moon.castShadow = shadowsOn;
-  scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
   scene.fog.density = $('chkFog').checked ? (quality === 'low' ? 0.006 : 0.010) : 0.0;
   if (world) world.fogPlanes.forEach((p) => { p.visible = $('chkFog').checked; });
 }
@@ -1823,20 +2158,32 @@ $('selQuality').value = qualityPref;
 $('selQuality').addEventListener('change', (e) => {
   qualityPref = e.target.value;
   store.set('gly-quality', qualityPref);
-  toast('Graphics quality saved — reload the page to apply fully.');
+  quality = detectQuality();
+  renderer.shadowMap.enabled = quality !== 'low' && $('chkShadows').checked;
+  moon.castShadow = renderer.shadowMap.enabled;
+  moon.shadow.mapSize.set(quality === 'high' ? 2048 : 1024, quality === 'high' ? 2048 : 1024);
+  if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; }
+  setupComposer();
+  applyGraphicsToggles();
+  resize();
+  toast('Graphics quality applied: ' + quality + ' (water reflection rebuilds next level).');
 });
 
+let _lastResize = '';
 function resize() {
   const wrap = canvas.parentElement;
-  const w = Math.max(280, wrap.clientWidth);
-  const h = Math.max(240, wrap.clientHeight);
+  const w = Math.max(200, wrap.clientWidth);
+  const h = Math.max(140, wrap.clientHeight);
+  const sig = w + 'x' + h + '@' + quality;
+  if (sig === _lastResize) return;
+  _lastResize = sig;
   const dpr = Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : quality === 'medium' ? 1.5 : 1);
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.fov = camera.aspect < 0.75 ? 62 : camera.aspect < 1.05 ? 56 : 48;
   camera.updateProjectionMatrix();
-  if (composer) composer.setSize(w, h);
+  if (composer) { composer.setPixelRatio(dpr); composer.setSize(w, h); }
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 120));
@@ -1858,17 +2205,22 @@ $('btnFullscreen').addEventListener('click', async () => {
   } catch (e) { toast('Fullscreen is not available in this browser.'); }
   setTimeout(resize, 80);
 });
-$('btnInfo').addEventListener('click', () => {
-  const side = $('sidePanel');
-  const open = side.classList.toggle('open');
+document.querySelectorAll('.controls .btn').forEach((b) => b.addEventListener('click', () => b.blur()));
+function setInfoOpen(open) {
+  $('sidePanel').classList.toggle('open', open);
   $('btnInfo').setAttribute('aria-expanded', String(open));
+}
+$('btnInfo').addEventListener('click', () => setInfoOpen(!$('sidePanel').classList.contains('open')));
+$('btnCloseInfo').addEventListener('click', () => setInfoOpen(false));
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && $('sidePanel').classList.contains('open')) setInfoOpen(false);
 });
 
 // ---------------- Minimap ----------------
 const minimap = $('minimap');
 const mmCtx = minimap.getContext('2d');
 function drawMinimap() {
-  if (!game.maze) return;
+  if (!game.maze || !world || !game.exit) return;
   const { cols, rows } = game.maze;
   const cw = minimap.width / cols, ch = minimap.height / rows;
   mmCtx.fillStyle = 'rgba(10,13,30,0.92)';
@@ -1899,7 +2251,7 @@ function drawMinimap() {
 
 // ---------------- Camera ----------------
 const camTarget = new THREE.Vector3();
-const CAM_H = 9.8, CAM_BACK = 10.4; // ~49 degree pitch, player large on screen
+const CAM_H = 8.1, CAM_BACK = 8.5; // closer follow: characters large, maze fills frame
 let userZoom = 1; // +/- buttons, 0.65 (close) .. 1.5 (far)
 function camDist() {
   const aspect = camera.aspect || 1.3;
@@ -1931,8 +2283,8 @@ function updateCamera(dt) {
   }
   camTarget.lerp(ahead, 1 - Math.pow(0.002, dt));
   if (game.maze) {
-    const mx = Math.max(0, game.maze.cols * CELL / 2 - 4.6);
-    const mz = Math.max(0, game.maze.rows * CELL / 2 - 3.6);
+    const mx = Math.max(0, game.maze.cols * CELL / 2 - 3.2);
+    const mz = Math.max(0, game.maze.rows * CELL / 2 - 2.4);
     camTarget.x = Math.max(-mx, Math.min(mx, camTarget.x));
     camTarget.z = Math.max(-mz, Math.min(mz, camTarget.z));
   }
@@ -1965,14 +2317,18 @@ function stepEntity(e, speed, dt, onArrive) {
   }
 }
 function animate(ts) {
-  requestAnimationFrame(animate);
-  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  if (new URLSearchParams(location.search).has('debug')) {
+  window.GLY = { game, player, ghost, learner, startRun, startLevel, togglePause, THREE, scene, camera };
+}
+requestAnimationFrame(animate);
+  const dt = Math.min(0.08, (ts - lastTs) / 1000); // cap avoids spiral; 0.08 keeps low-FPS devices near real-time
   lastTs = ts;
   const elapsed = ts / 1000;
   timeUniform.value = reducedMotion ? 0 : elapsed;
 
   if (game.state === 'playing') {
     game.time += dt;
+    game.levelTime += dt;
     if (Math.floor(game.time * 4) !== Math.floor((game.time - dt) * 4)) updateHUD();
     tryStartPlayerMove();
     stepEntity(player, game.cfg.playerSpeed, dt, onPlayerArrive);
@@ -1986,7 +2342,10 @@ function animate(ts) {
     syncEntityPositions(elapsed);
     // Catch check (world distance)
     const dist = player.pos.distanceTo(ghost.pos);
-    if (dist < 0.72) caught();
+    const swapped = player.to && ghost.to &&
+      player.to.x === ghost.cell.x && player.to.y === ghost.cell.y &&
+      ghost.to.x === player.cell.x && ghost.to.y === player.cell.y;
+    if (dist < 0.72 || (swapped && dist < 1.1)) caught();
     nearTimer -= dt;
     if (dist < 4.2 && nearTimer <= 0) { sfx.ghostNear(); nearTimer = 0.9; }
     brainTimer -= dt;
@@ -2001,7 +2360,7 @@ function animate(ts) {
       if (km.taken) return;
       if (!reducedMotion) {
         km.mesh.rotation.y = elapsed * 2.2 + i;
-        km.mesh.position.y = 0.95 + Math.sin(elapsed * 3 + i * 1.7) * 0.1;
+        km.mesh.position.y = 1.0 + Math.sin(elapsed * 3 + i * 1.7) * 0.1;
       }
     });
     const ex = world.exitMesh.userData;

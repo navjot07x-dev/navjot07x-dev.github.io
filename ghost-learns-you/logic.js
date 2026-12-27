@@ -167,10 +167,14 @@
     };
     if (saved && typeof saved === 'object') {
       try {
-        if (saved.turns) Object.assign(model.turns, saved.turns);
-        if (saved.dirs) Object.assign(model.dirs, saved.dirs);
-        if (Array.isArray(saved.zones) && saved.zones.length === 16) model.zones = saved.zones.slice();
-        if (typeof saved.observations === 'number') model.observations = saved.observations;
+        // Sanitise: corrupt/tampered saves must never yield NaN/negative stats
+        const clean = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0) ? Math.min(v, 1e6) : d;
+        if (saved.turns) Object.keys(model.turns).forEach((k) => { model.turns[k] = clean(saved.turns[k], 1); });
+        if (saved.dirs) Object.keys(model.dirs).forEach((k) => { model.dirs[k] = clean(saved.dirs[k], 1); });
+        if (Array.isArray(saved.zones) && saved.zones.length === 16) {
+          model.zones = saved.zones.map((v) => clean(v, 1));
+        }
+        model.observations = Math.floor(clean(saved.observations, 0));
       } catch (e) { /* ignore corrupt saves */ }
     }
 
@@ -190,10 +194,11 @@
       },
       // 0..1 — how much data the ghost has on you.
       confidence() {
-        return model.observations / (model.observations + 60);
+        const o = Math.max(0, model.observations || 0);
+        return o / (o + 60);
       },
       learningPercent() {
-        return Math.round(this.confidence() * 100);
+        return Math.max(0, Math.min(100, Math.round(this.confidence() * 100)));
       },
       favouriteTurn() {
         let best = 'straight', bestV = -1;

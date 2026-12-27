@@ -57,6 +57,10 @@ A lantern-lit 3D maze rendered with Three.js (pinned CDN version, no build step)
 | 11 | Emissive bloom | UnrealBloomPass post-processing — neon exit sign, lanterns and keys bleed light |
 | 12 | ACES filmic tone mapping | `ACESFilmicToneMapping` for deeper colours and calmer glow |
 
+**Environment:** the maze sits in a night garden — grass, stone apron, perimeter
+fence and lanterns, pine trees, bamboo, bushes, rocks, grass tufts, distant hills
+in fog, gradient sky with moon and stars — so there is no empty void around the maze.
+
 **Display:** the game fills the viewport (100dvh) on desktop and mobile, with a
 responsive HUD, minimap, fullscreen button, camera zoom (+/− buttons or mouse
 wheel), aspect-aware camera framing for portrait phones, and an info drawer for

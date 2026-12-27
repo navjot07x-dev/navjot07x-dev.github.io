@@ -195,4 +195,52 @@ test('balance: ghost catches naive bot sometimes, bot can win level 1', () => {
   assert.ok(wins > 0, 'bot should be able to win level 1 at least sometimes');
 });
 
+test('A* returns null when goal is walled off, [start] when start is goal', () => {
+  const cells = [];
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+    cells.push({ x, y, walls: [true, true, true, true] });
+  }
+  const maze = { cols: 3, rows: 3, cells };
+  assert.strictEqual(L.aStar(maze, { x: 0, y: 0 }, { x: 2, y: 2 }), null);
+  assert.deepStrictEqual(L.aStar(maze, { x: 1, y: 1 }, { x: 1, y: 1 }), [{ x: 1, y: 1 }]);
+  assert.deepStrictEqual(L.neighbors(maze, 1, 1), []);
+  assert.strictEqual(L.canMove(maze, 1, 1, 'up'), false);
+  assert.strictEqual(L.canMove(maze, -1, 0, 'right'), false);
+});
+
+test('level config caps hold at very high levels', () => {
+  const l100 = L.levelConfig(100);
+  assert.strictEqual(l100.cols, 25);
+  assert.strictEqual(l100.rows, 21);
+  assert.strictEqual(l100.keys, 4);
+  assert.ok(l100.ghostSpeed <= 5.6 && l100.ghostThinkMs >= 220);
+  assert.ok(l100.predictSteps <= 9 && l100.interceptChance <= 0.9);
+});
+
+test('prediction returns at most `steps` adjacent cells', () => {
+  const maze = L.generateMaze(13, 11, L.makeRng('pred-len'));
+  const learner = L.createLearner();
+  const path = learner.predict(maze, { x: 0, y: 0 }, 'right', 5, { x: 12, y: 10 });
+  assert.ok(path.length <= 5);
+  let prev = { x: 0, y: 0 };
+  path.forEach((c) => {
+    assert.strictEqual(Math.abs(c.x - prev.x) + Math.abs(c.y - prev.y), 1);
+    prev = c;
+  });
+});
+
+test('corrupt learner saves are sanitised (no NaN crash in predict)', () => {
+  const maze = L.generateMaze(13, 11, L.makeRng('corrupt'));
+  const bad = L.createLearner({
+    turns: { left: 'x', straight: null },
+    dirs: { up: -100 },
+    zones: new Array(16).fill(null),
+    observations: -5,
+  });
+  assert.ok(bad.learningPercent() >= 0 && bad.learningPercent() <= 100,
+    'percent in range, got ' + bad.learningPercent());
+  const path = bad.predict(maze, { x: 0, y: 0 }, 'right', 3, { x: 12, y: 10 });
+  assert.ok(Array.isArray(path) && path.length > 0, 'predict survives corrupt save');
+});
+
 console.log(`\nAll ${passed} tests passed.`);

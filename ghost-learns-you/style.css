@@ -275,3 +275,15 @@ footer { display: none; }
   .game-card { padding: 8px; }
   .hud { gap: 5px; }
 }
+
+/* Mobile HUD: labels/values never crop or wrap */
+@media (max-width: 640px) {
+  .hud-label { font-size: 8.5px; letter-spacing: .04em; white-space: nowrap; }
+  .hud-item strong { font-size: 13px; white-space: nowrap; }
+  #hudLives { font-size: 11px; letter-spacing: -1px; }
+  .hud-item { padding: 4px 2px; }
+}
+
+.drawer-close { display: none; margin-bottom: 10px; }
+@media (max-width: 920px) { .drawer-close { display: inline-block; } }
+.toggle input:disabled + span { opacity: .45; }
