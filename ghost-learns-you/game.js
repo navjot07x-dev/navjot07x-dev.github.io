@@ -410,89 +410,667 @@ function contactBlob(radius, opacity) {
   return mesh;
 }
 
+// ---------------- Characters ----------------
+// Proper procedural chibi characters (no external models/textures).
+// Player: little explorer with face, hair + cap, hoodie, backpack, arms/hands,
+// legs/shoes, and a swinging paper lantern (SSS-approx shade + point light).
+// Ghost: sheet ghost with wavy tail, expressive face, reaching arms/claws,
+// fresnel translucent body, inner core, wisps. Animated by animateCharacters().
+const charGeo = {
+  sphere: new THREE.SphereGeometry(1, 24, 18),
+  sphereLow: new THREE.SphereGeometry(1, 14, 10),
+  box: new THREE.BoxGeometry(1, 1, 1),
+  capsule: new THREE.CapsuleGeometry(1, 1, 6, 14),
+  cone: new THREE.ConeGeometry(1, 1, 14),
+  cylinder: new THREE.CylinderGeometry(1, 1, 1, 18),
+};
+function charMat(color, opts) {
+  const o = opts || {};
+  return enhanceMaterial(new THREE.MeshStandardMaterial({
+    color, roughness: o.roughness != null ? o.roughness : 0.62,
+    metalness: o.metalness || 0.02,
+    emissive: o.emissive || 0x000000, emissiveIntensity: o.emissiveIntensity || 0,
+    transparent: !!o.transparent, opacity: o.opacity != null ? o.opacity : 1,
+  }), { grain: 0.14, groove: 0.22, roughVar: 0.3, rim: o.rim != null ? o.rim : 0.4,
+       rimColor: o.rimColor || 'vec3(1.0,0.85,0.55)', ao: 0.22 });
+}
+function part(parent, geo, mat, x, y, z, sx, sy, sz) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  const s = sx == null ? 1 : sx;
+  m.scale.set(s, sy == null ? s : sy, sz == null ? s : sz);
+  m.castShadow = quality !== 'low';
+  parent.add(m);
+  return m;
+}
+// Paper-lantern shade material (SSS approximation, same as world lanterns)
+function lanternShadeMaterial(colorHex) {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uTime: timeUniform, uColor: { value: new THREE.Color(colorHex) } },
+    vertexShader: `
+      varying vec3 vNormal; varying vec3 vView; varying vec2 vUv;
+      void main(){
+        vUv = uv;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float uTime; uniform vec3 uColor;
+      varying vec3 vNormal; varying vec3 vView; varying vec2 vUv;
+      void main(){
+        float wrap = clamp((dot(vNormal, normalize(vec3(0.4,0.8,0.3))) + 0.85) / 1.85, 0.0, 1.0);
+        float fres = pow(1.0 - abs(dot(vNormal, vView)), 2.0);
+        float ribs = 0.86 + 0.14 * sin(vUv.x * 62.83);
+        float flicker = 0.93 + 0.07 * sin(uTime * 8.0 + vUv.y * 9.0);
+        vec3 col = uColor * (0.6 + 1.65 * wrap) * ribs * flicker + uColor * fres * 0.8;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+}
+
 function makePlayer() {
   const group = new THREE.Group();
-  const bodyMat = enhanceMaterial(new THREE.MeshStandardMaterial({
-    color: 0xffd166, roughness: 0.45, metalness: 0.05,
-  }), { grain: 0.15, groove: 0.25, rim: 0.55, rimColor: 'vec3(1.0,0.85,0.45)', ao: 0.25 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 22), bodyMat);
-  body.position.y = 0.55;
-  body.castShadow = quality !== 'low';
-  group.add(body);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x14142a });
-  [-0.15, 0.15].forEach((x) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), eyeMat);
-    eye.position.set(x, 0.68, 0.38);
-    group.add(eye);
+  const rig = new THREE.Group();
+  rig.scale.setScalar(1.0);
+  group.add(rig);
+
+  const skin = charMat(0xf2b98a, { roughness: 0.55 });
+  const hairM = charMat(0x3a2417, { roughness: 0.8 });
+  const capM = charMat(0xe4572e, { roughness: 0.6 });
+  const jacket = charMat(0x1f8a8c, { roughness: 0.58, rimColor: 'vec3(0.45,0.95,0.9)' });
+  const jacketDark = charMat(0x176b6e, { roughness: 0.62 });
+  const cream = charMat(0xfff1d6, { roughness: 0.7 });
+  const coral = charMat(0xe14b6a, { roughness: 0.68 });
+  const pants = charMat(0x2c3a67, { roughness: 0.72 });
+  const shoeM = charMat(0xd64550, { roughness: 0.5 });
+  const packM = charMat(0x8a5a33, { roughness: 0.78 });
+  const packDark = charMat(0x6e4525, { roughness: 0.82 });
+  const gold = charMat(0xffc94d, { roughness: 0.3, metalness: 0.7, emissive: 0x7a5200, emissiveIntensity: 0.5 });
+  const darkM = new THREE.MeshBasicMaterial({ color: 0x17142b });
+  const whiteM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const cheekM = charMat(0xff9d9d, { roughness: 0.9, transparent: true, opacity: 0.85 });
+
+  // Torso: hoodie/jacket with colour blocking, zipper, belt, scarf
+  const torso = part(rig, charGeo.capsule, jacket, 0, 0.86, 0, 0.31, 0.34, 0.27);
+  part(rig, charGeo.cylinder, jacketDark, 0, 0.60, 0, 0.30, 0.16, 0.26); // jacket hem
+  part(rig, charGeo.box, cream, 0, 0.84, 0.265, 0.05, 0.52, 0.03); // zipper strip
+  part(rig, charGeo.box, jacketDark, -0.16, 0.68, 0.24, 0.15, 0.13, 0.05); // pocket L
+  part(rig, charGeo.box, jacketDark, 0.16, 0.68, 0.24, 0.15, 0.13, 0.05); // pocket R
+  const belt = part(rig, new THREE.TorusGeometry(0.29, 0.05, 10, 26), packDark, 0, 0.565, 0);
+  belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.88, 1);
+  part(rig, charGeo.box, gold, 0, 0.565, 0.27, 0.11, 0.09, 0.04); // buckle
+  const scarf = part(rig, new THREE.TorusGeometry(0.23, 0.085, 12, 26), coral, 0, 1.10, 0.01);
+  scarf.rotation.x = Math.PI / 2.15;
+  const scarfTail = part(rig, charGeo.box, coral, 0.17, 0.92, 0.24, 0.13, 0.30, 0.045);
+  scarfTail.rotation.z = 0.18;
+
+  // Backpack with flap, pocket, straps over shoulders
+  const pack = new THREE.Group(); pack.position.set(0, 0.88, -0.34); rig.add(pack);
+  part(pack, charGeo.box, packM, 0, 0, 0, 0.47, 0.58, 0.24);
+  part(pack, charGeo.box, packDark, 0, 0.24, -0.02, 0.50, 0.16, 0.27); // flap
+  part(pack, charGeo.box, packDark, 0, -0.12, -0.145, 0.30, 0.26, 0.05); // back pocket
+  part(pack, charGeo.cylinder, coral, 0.17, 0.36, 0, 0.07, 0.22, 0.07); // rolled blanket
+  [-0.18, 0.18].forEach((x) => {
+    const strap = part(rig, charGeo.box, packDark, x, 0.92, 0.245, 0.09, 0.42, 0.035);
+    strap.rotation.x = 0.10;
   });
-  const scarf = new THREE.Mesh(
-    new THREE.TorusGeometry(0.34, 0.11, 12, 26),
-    new THREE.MeshStandardMaterial({ color: 0xe14b6a, roughness: 0.7 }));
-  scarf.rotation.x = Math.PI / 2.25;
-  scarf.position.y = 0.32;
-  group.add(scarf);
-  const lamp = new THREE.PointLight(0xffd9a0, 10, 8.5, 1.9);
-  lamp.position.y = 1.15;
-  group.add(lamp);
-  group.add(contactBlob(0.46));
-  group.userData = { body };
+
+  // Head with face, hair, explorer cap
+  const head = new THREE.Group(); head.position.set(0, 1.40, 0); rig.add(head);
+  part(head, charGeo.sphere, skin, 0, 0, 0, 0.34, 0.36, 0.33);
+  part(head, charGeo.sphereLow, skin, -0.335, -0.02, 0, 0.075, 0.095, 0.06); // ear L
+  part(head, charGeo.sphereLow, skin, 0.335, -0.02, 0, 0.075, 0.095, 0.06); // ear R
+  // hair under cap: back/sides + fringe tufts
+  const hairBack = part(head, new THREE.SphereGeometry(0.355, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    hairM, 0, 0.045, -0.035, 1, 1, 1);
+  hairBack.rotation.x = -0.35;
+  [-0.18, -0.06, 0.07, 0.19].forEach((x, i) => {
+    part(head, charGeo.sphereLow, hairM, x, 0.155 - (i % 2) * 0.025, 0.30, 0.07, 0.055, 0.055);
+  });
+  // cap: dome + brim + button
+  const capDome = part(head, new THREE.SphereGeometry(0.365, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    capM, 0, 0.085, -0.01, 1, 0.92, 1);
+  capDome.rotation.x = -0.08;
+  const brim = part(head, charGeo.cylinder, capM, 0, 0.20, 0.38, 0.24, 0.035, 0.20);
+  brim.rotation.x = 0.16;
+  part(head, charGeo.sphereLow, cream, 0, 0.42, -0.01, 0.06);
+  part(head, charGeo.sphereLow, gold, 0, 0.24, 0.345, 0.05, 0.05, 0.025); // cap badge
+
+  const eyes = [];
+  [-0.13, 0.13].forEach((x) => {
+    const eye = new THREE.Group(); eye.position.set(x, 0.02, 0.305); head.add(eye);
+    part(eye, charGeo.sphereLow, whiteM, 0, 0, 0, 0.078, 0.095, 0.045).castShadow = false;
+    part(eye, charGeo.sphereLow, darkM, 0, -0.005, 0.038, 0.042, 0.052, 0.03).castShadow = false;
+    part(eye, charGeo.sphereLow, whiteM, 0.018, 0.028, 0.062, 0.016).castShadow = false;
+    eyes.push(eye);
+  });
+  const brows = [];
+  [-0.13, 0.13].forEach((x, i) => {
+    const brow = part(head, charGeo.box, hairM, x, 0.145, 0.32, 0.115, 0.028, 0.03);
+    brow.rotation.z = i === 0 ? 0.14 : -0.14;
+    brow.castShadow = false;
+    brows.push(brow);
+  });
+  part(head, charGeo.sphereLow, skin, 0, -0.055, 0.335, 0.045, 0.055, 0.045); // nose
+  const mouthSmile = part(head, new THREE.TorusGeometry(0.075, 0.018, 8, 20, Math.PI),
+    darkM, 0, -0.115, 0.315);
+  mouthSmile.rotation.z = Math.PI; mouthSmile.castShadow = false;
+  const mouthO = part(head, charGeo.sphereLow, darkM, 0, -0.14, 0.315, 0.045, 0.06, 0.03);
+  mouthO.visible = false; mouthO.castShadow = false;
+  part(head, charGeo.sphereLow, cheekM, -0.215, -0.095, 0.26, 0.07, 0.045, 0.03).castShadow = false;
+  part(head, charGeo.sphereLow, cheekM, 0.215, -0.095, 0.26, 0.07, 0.045, 0.03).castShadow = false;
+
+  // Arms: shoulder -> upper arm -> elbow -> forearm -> hand
+  function makeArm(side) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(0.36 * side, 1.00, 0);
+    rig.add(shoulder);
+    part(shoulder, charGeo.sphereLow, jacket, 0, 0.01, 0, 0.115); // shoulder pad
+    part(shoulder, charGeo.capsule, jacket, 0.02 * side, -0.17, 0, 0.088, 0.15, 0.088);
+    const elbow = new THREE.Group(); elbow.position.set(0.03 * side, -0.34, 0); shoulder.add(elbow);
+    part(elbow, charGeo.capsule, skin, 0, -0.13, 0, 0.072, 0.12, 0.072);
+    const hand = part(elbow, charGeo.sphereLow, skin, 0, -0.30, 0, 0.088, 0.095, 0.088);
+    // simple fingers
+    [-0.045, 0, 0.045].forEach((dx) => {
+      part(elbow, charGeo.capsule, skin, dx, -0.385, 0.02, 0.022, 0.035, 0.022);
+    });
+    shoulder.rotation.z = 0.14 * side;
+    return { shoulder, elbow, hand };
+  }
+  const armL = makeArm(-1);
+  const armR = makeArm(1);
+
+  // Hand lantern (right hand): handle, SSS paper shade, caps, warm light
+  const lantern = new THREE.Group();
+  lantern.position.set(0, -0.34, 0.05);
+  armR.elbow.add(lantern);
+  const handle = part(lantern, new THREE.TorusGeometry(0.085, 0.016, 8, 20), packDark, 0, -0.03, 0);
+  handle.rotation.y = Math.PI / 2;
+  const shade = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.135, 0.155, 0.26, 18, 1, true),
+    lanternShadeMaterial(0xffb45e));
+  shade.position.y = -0.24;
+  lantern.add(shade);
+  part(lantern, charGeo.cylinder, packDark, 0, -0.095, 0, 0.16, 0.04, 0.16);
+  part(lantern, charGeo.cylinder, packDark, 0, -0.385, 0, 0.16, 0.04, 0.16);
+  part(lantern, charGeo.sphereLow,
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), 0, -0.24, 0, 0.055).castShadow = false;
+  const lamp = new THREE.PointLight(0xffc27d, 7.5, 8.5, 1.85);
+  lamp.position.y = -0.24;
+  lantern.add(lamp);
+
+  // Legs: hip -> thigh -> knee -> shin -> shoe
+  function makeLeg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(0.155 * side, 0.62, 0);
+    rig.add(hip);
+    part(hip, charGeo.capsule, pants, 0, -0.15, 0, 0.105, 0.13, 0.105);
+    const knee = new THREE.Group(); knee.position.set(0, -0.30, 0); hip.add(knee);
+    part(knee, charGeo.capsule, pants, 0, -0.12, 0, 0.085, 0.11, 0.085);
+    part(knee, charGeo.cylinder, cream, 0, -0.245, 0, 0.082, 0.07, 0.082); // sock
+    const shoe = new THREE.Group(); shoe.position.set(0, -0.235, 0.02); knee.add(shoe);
+    part(shoe, charGeo.box, shoeM, 0, 0, 0.03, 0.165, 0.10, 0.30);
+    part(shoe, charGeo.sphereLow, shoeM, 0, -0.005, 0.17, 0.082, 0.07, 0.09); // toe
+    part(shoe, charGeo.box, cream, 0, -0.055, 0.04, 0.175, 0.035, 0.33); // sole
+    part(shoe, charGeo.box, cream, 0, 0.045, 0.10, 0.10, 0.03, 0.05); // lace stripe
+    return { hip, knee, shoe };
+  }
+  const legL = makeLeg(-1);
+  const legR = makeLeg(1);
+
+  const blob = contactBlob(0.5);
+  group.add(blob);
+  group.userData = {
+    kind: 'player', rig, torso, head, eyes, brows, mouthSmile, mouthO,
+    armL, armR, legL, legR, lantern, lamp, scarfTail, blob,
+    walkPhase: 0, blinkAt: 1.6, blinkT: 0, panic: 0, state: 'idle', stateT: 0,
+  };
   return group;
 }
 
-function makeGhost() {
-  const group = new THREE.Group();
-  const ghostMat = new THREE.ShaderMaterial({
+function ghostBodyMaterial(waveY, fadeY0, fadeY1) {
+  return new THREE.ShaderMaterial({
     transparent: true,
+    depthWrite: false,
     side: THREE.DoubleSide,
-    uniforms: { uTime: timeUniform, uColor: { value: new THREE.Color(0xdfe8ff) } },
+    uniforms: {
+      uTime: timeUniform,
+      uColor: { value: new THREE.Color(0xdfe8ff) },
+      uTint: { value: new THREE.Color(0x8fa8ff) },
+      uWaveY: { value: waveY },
+      uFade: { value: new THREE.Vector2(fadeY0, fadeY1) },
+      uExcite: { value: 0 },
+    },
     vertexShader: `
-      uniform float uTime;
-      varying vec3 vNormal; varying vec3 vView; varying float vY;
+      uniform float uTime; uniform float uWaveY; uniform float uExcite;
+      varying vec3 vNormal; varying vec3 vView; varying float vY; varying float vAngle;
       void main(){
         vec3 p = position;
-        float wave = sin(atan(p.z, p.x) * 6.0 + uTime * 5.0) * 0.05;
-        if (p.y < 0.15) p.y += wave * (0.15 - p.y);
-        vY = p.y;
+        float ang = atan(p.z, p.x);
+        float tail = clamp((uWaveY - p.y) / 0.9, 0.0, 1.0);
+        float wave = sin(ang * 7.0 + uTime * (5.0 + uExcite * 4.0)) * 0.085;
+        p.y += wave * tail * tail;
+        float flare = 1.0 + tail * (0.10 + 0.05 * sin(ang * 7.0 - uTime * 5.0));
+        p.x *= flare; p.z *= flare;
+        vY = position.y; vAngle = ang;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-mv.xyz);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      uniform vec3 uColor; uniform float uTime;
-      varying vec3 vNormal; varying vec3 vView; varying float vY;
+      uniform vec3 uColor; uniform vec3 uTint; uniform float uTime; uniform vec2 uFade;
+      varying vec3 vNormal; varying vec3 vView; varying float vY; varying float vAngle;
       void main(){
-        float fres = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.2);
-        float pulse = 0.92 + 0.08 * sin(uTime * 3.2);
-        vec3 col = uColor * (0.55 + 0.9 * fres) * pulse + vec3(0.45,0.55,1.0) * fres * 0.8;
-        float alpha = clamp(0.62 + 0.38 * fres, 0.0, 0.96) * smoothstep(-0.75, -0.25, vY);
+        float fres = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.1);
+        float pulse = 0.93 + 0.07 * sin(uTime * 3.4);
+        float swirl = 0.06 * sin(vAngle * 5.0 + vY * 6.0 - uTime * 2.2);
+        vec3 col = uColor * (0.58 + 0.95 * fres + swirl) * pulse + uTint * fres * 0.95;
+        float alpha = clamp(0.66 + 0.34 * fres, 0.0, 0.97) * smoothstep(uFade.x, uFade.y, vY);
         gl_FragColor = vec4(col, alpha);
       }`,
   });
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.52, 30, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), ghostMat);
-  head.position.y = 0.95;
-  group.add(head);
+}
+
+function makeGhost() {
+  const group = new THREE.Group();
+  const rig = new THREE.Group();
+  group.add(rig);
+  const headMat = ghostBodyMaterial(0.1, -0.62, -0.15);
+  const skirtMat = ghostBodyMaterial(0.35, -0.52, 0.02);
+  const armMat = ghostBodyMaterial(-10, -10, -9); // no wave/fade on arms
+  const darkM = new THREE.MeshBasicMaterial({ color: 0x10142e });
+  const whiteM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const cheekM = new THREE.MeshBasicMaterial({ color: 0xff9ecb, transparent: true, opacity: 0.75 });
+  const lidM = new THREE.MeshBasicMaterial({ color: 0xb9c8f5 });
+
+  // Inner emissive core (visible through translucent sheet)
+  const core = part(rig, charGeo.sphere,
+    charMat(0x9fd8ff, { emissive: 0x4da6ff, emissiveIntensity: 1.6, roughness: 0.3 }),
+    0, 0.98, 0, 0.21, 0.26, 0.21);
+  core.castShadow = false; core.renderOrder = 4;
+  const heart = part(rig, charGeo.sphereLow,
+    charMat(0xff8fb3, { emissive: 0xff4d7e, emissiveIntensity: 1.4, roughness: 0.4 }),
+    0, 1.02, 0.10, 0.10, 0.11, 0.08);
+  heart.castShadow = false; heart.renderOrder = 4;
+
+  // Sheet body: round head + wavy-tail skirt
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.49, 32, 24), headMat);
+  headMesh.position.y = 1.22;
+  headMesh.scale.set(1, 1.07, 0.96);
+  headMesh.renderOrder = 6;
+  rig.add(headMesh);
   const skirt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.52, 0.58, 1.05, 30, 6, true), ghostMat);
-  skirt.position.y = 0.42;
-  group.add(skirt);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x10142e });
-  [-0.18, 0.18].forEach((x) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), eyeMat);
-    eye.position.set(x, 1.12, 0.46);
-    eye.scale.y = 1.45;
-    group.add(eye);
+    new THREE.CylinderGeometry(0.465, 0.58, 1.02, 36, 10, true), skirtMat);
+  skirt.position.y = 0.66;
+  skirt.renderOrder = 6;
+  rig.add(skirt);
+  // little sheet folds: two side drapes
+  [-1, 1].forEach((s) => {
+    const drape = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.72, 16, 4, true), skirtMat);
+    drape.position.set(0.44 * s, 0.72, -0.05);
+    drape.rotation.z = 0.35 * s;
+    drape.renderOrder = 6;
+    rig.add(drape);
   });
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 12), eyeMat);
-  mouth.position.set(0, 0.88, 0.49);
-  mouth.scale.y = 1.5;
-  group.add(mouth);
-  const glow = new THREE.PointLight(0x8fa8ff, 9, 8, 1.9);
-  glow.position.y = 1.1;
-  group.add(glow);
-  group.add(contactBlob(0.52, 0.3));
+
+  // Face: big expressive eyes, lids, brows, mouth variants, cheeks
+  const face = new THREE.Group(); face.position.set(0, 1.22, 0); rig.add(face);
+  const eyes = [], lids = [], brows = [];
+  [-0.175, 0.175].forEach((x, i) => {
+    const eye = new THREE.Group(); eye.position.set(x, 0.06, 0.43); face.add(eye);
+    const ball = part(eye, charGeo.sphereLow, darkM, 0, 0, 0, 0.092, 0.13, 0.055);
+    ball.castShadow = false; ball.renderOrder = 8;
+    const hi = part(eye, charGeo.sphereLow, whiteM, 0.032, 0.05, 0.045, 0.026);
+    hi.castShadow = false; hi.renderOrder = 9;
+    const hi2 = part(eye, charGeo.sphereLow, whiteM, -0.03, -0.045, 0.045, 0.015);
+    hi2.castShadow = false; hi2.renderOrder = 9;
+    const lid = part(eye, charGeo.sphereLow, lidM, 0, 0.115, 0.012, 0.10, 0.045, 0.06);
+    lid.castShadow = false; lid.renderOrder = 9;
+    eyes.push(eye); lids.push(lid);
+    const brow = part(face, charGeo.box, darkM, x, 0.245, 0.44, 0.15, 0.032, 0.03);
+    brow.rotation.z = i === 0 ? -0.22 : 0.22; // hunting: angled in
+    brow.castShadow = false; brow.renderOrder = 8;
+    brows.push(brow);
+    const cheek = part(face, charGeo.sphereLow, cheekM, 0.30 * (i === 0 ? -1 : 1), -0.10, 0.36,
+      0.085, 0.055, 0.035);
+    cheek.castShadow = false; cheek.renderOrder = 8;
+  });
+  const mouthO = part(face, charGeo.sphereLow, darkM, 0, -0.17, 0.455, 0.085, 0.125, 0.05);
+  mouthO.castShadow = false; mouthO.renderOrder = 8;
+  const mouthGrin = part(face, new THREE.TorusGeometry(0.14, 0.032, 10, 24, Math.PI),
+    darkM, 0, -0.10, 0.45);
+  mouthGrin.rotation.z = Math.PI; mouthGrin.visible = false;
+  mouthGrin.castShadow = false; mouthGrin.renderOrder = 8;
+  // tiny fangs on the grin
+  const fangs = new THREE.Group(); fangs.visible = false; face.add(fangs);
+  [-0.09, 0.09].forEach((x) => {
+    const fang = part(fangs, charGeo.cone, whiteM, x, -0.155, 0.465, 0.032, 0.09, 0.032);
+    fang.rotation.x = Math.PI; fang.castShadow = false; fang.renderOrder = 9;
+  });
+
+  // Coral bow — her signature
+  const bow = new THREE.Group(); bow.position.set(0.31, 1.68, 0.14); bow.rotation.z = -0.35; rig.add(bow);
+  const bowM = charMat(0xff6b9d, { roughness: 0.5, emissive: 0x8a1f45, emissiveIntensity: 0.55 });
+  [-1, 1].forEach((s) => {
+    const loop = part(bow, charGeo.cone, bowM, 0.13 * s, 0, 0, 0.11, 0.24, 0.06);
+    loop.rotation.z = s * Math.PI / 2.3;
+  });
+  part(bow, charGeo.sphereLow, bowM, 0, 0, 0.02, 0.065);
+
+  // Arms with claw fingers, reaching
+  function makeGhostArm(side) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(0.45 * side, 1.08, 0.02);
+    rig.add(shoulder);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.30, 6, 14), armMat);
+    upper.position.set(0.10 * side, -0.16, 0);
+    upper.rotation.z = 0.45 * side;
+    upper.renderOrder = 6;
+    shoulder.add(upper);
+    const elbow = new THREE.Group(); elbow.position.set(0.24 * side, -0.34, 0); shoulder.add(elbow);
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.26, 6, 14), armMat);
+    fore.position.set(0.05 * side, -0.14, 0.03);
+    fore.rotation.z = 0.25 * side;
+    fore.renderOrder = 6;
+    elbow.add(fore);
+    const hand = new THREE.Group(); hand.position.set(0.10 * side, -0.32, 0.06); elbow.add(hand);
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.10, 16, 12), armMat);
+    palm.scale.set(1, 1.1, 0.8); palm.renderOrder = 6;
+    hand.add(palm);
+    [-0.06, 0, 0.06].forEach((dx) => {
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.17, 10), armMat);
+      claw.position.set(dx, -0.13, 0.05);
+      claw.rotation.x = Math.PI * 0.82;
+      claw.renderOrder = 6;
+      hand.add(claw);
+    });
+    shoulder.rotation.z = 0.25 * side;
+    return { shoulder, elbow, hand };
+  }
+  const armL = makeGhostArm(-1);
+  const armR = makeGhostArm(1);
+
+  // Wisp particles trailing around her
+  const wispCount = quality === 'high' ? 46 : quality === 'medium' ? 26 : 10;
+  const wispPos = new Float32Array(wispCount * 3);
+  const wispSeed = [];
+  for (let i = 0; i < wispCount; i++) {
+    wispSeed.push({ a: Math.random() * Math.PI * 2, r: 0.45 + Math.random() * 0.55,
+      y: Math.random() * 1.5, s: 0.5 + Math.random() * 0.9 });
+  }
+  const wispGeo = new THREE.BufferGeometry();
+  wispGeo.setAttribute('position', new THREE.BufferAttribute(wispPos, 3));
+  const wispCanvas = document.createElement('canvas');
+  wispCanvas.width = wispCanvas.height = 64;
+  const wctx = wispCanvas.getContext('2d');
+  const grad = wctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.4, 'rgba(190,210,255,0.7)');
+  grad.addColorStop(1, 'rgba(160,190,255,0)');
+  wctx.fillStyle = grad;
+  wctx.fillRect(0, 0, 64, 64);
+  const wisps = new THREE.Points(wispGeo, new THREE.PointsMaterial({
+    color: 0xaec6ff, size: 0.16, transparent: true, opacity: 0.75,
+    map: new THREE.CanvasTexture(wispCanvas),
+    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
+  }));
+  wisps.renderOrder = 7;
+  rig.add(wisps);
+
+  // Dizzy stars (stunned state)
+  const stars = new THREE.Group(); stars.visible = false; rig.add(stars);
+  for (let i = 0; i < 3; i++) {
+    const st = part(stars, new THREE.OctahedronGeometry(0.07),
+      charMat(0xffd166, { emissive: 0xa86e00, emissiveIntensity: 1.2 }), 0, 0, 0);
+    st.castShadow = false;
+  }
+  stars.position.y = 1.86;
+
+  const glow = new THREE.PointLight(0x8fa8ff, 8, 8, 1.9);
+  glow.position.y = 1.15;
+  rig.add(glow);
+  const blob = contactBlob(0.54, 0.30);
+  group.add(blob);
+  group.userData = {
+    kind: 'ghost', rig, face, eyes, lids, brows, mouthO, mouthGrin, fangs, bow,
+    armL, armR, core, heart, wisps, wispSeed, stars, glow, blob,
+    mats: [headMat, skirtMat, armMat],
+    blinkAt: 2.2, blinkT: 0, mood: 'hunting', moodBlend: 0, reach: 0,
+    state: 'hunting', stateT: 0,
+  };
   return group;
 }
+
+// ---------------- Character animation ----------------
+const charState = { player: 'idle', playerT: 0, ghost: 'hunting', ghostT: 0, prevPlayerAngle: 0 };
+function setCharState(who, state) {
+  charState[who] = state;
+  charState[who + 'T'] = 0;
+}
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function animatePlayer(dt, elapsed, ghostDist) {
+  const u = playerMesh.userData;
+  const moving = !!player.to && game.state === 'playing';
+  const panicTarget = (game.state === 'playing' && ghostDist < 4.4) ? 1 : 0;
+  u.panic += (panicTarget - u.panic) * Math.min(1, dt * 5);
+  const panic = u.panic;
+  const celebrate = game.state === 'levelComplete' || game.state === 'dailyComplete';
+  const caughtState = charState.player === 'caught' && charState.playerT < 1.0;
+  charState.playerT += dt;
+
+  // Blink
+  u.blinkAt -= dt;
+  if (u.blinkAt <= 0) { u.blinkT = 0.13; u.blinkAt = 2.2 + Math.random() * 2.2; }
+  if (u.blinkT > 0) u.blinkT -= dt;
+  const eyeScaleY = (u.blinkT > 0 && !celebrate) ? 0.12 : 1 + panic * 0.25;
+  u.eyes.forEach((e) => { e.scale.y = eyeScaleY; });
+  // Face: panic = brows up/in, O mouth; celebrate = big smile
+  u.brows[0].rotation.z = lerp(0.14, -0.5, panic);
+  u.brows[1].rotation.z = lerp(-0.14, 0.5, panic);
+  u.brows.forEach((b) => { b.position.y = 0.145 + panic * 0.05; });
+  u.mouthO.visible = panic > 0.45 && !celebrate;
+  u.mouthSmile.visible = !u.mouthO.visible;
+  const smileS = celebrate ? 1.5 : 1;
+  u.mouthSmile.scale.set(smileS, smileS, 1);
+
+  const rig = u.rig;
+  if (reducedMotion) {
+    rig.position.y = 0; rig.rotation.set(0, 0, 0);
+    return;
+  }
+  if (celebrate) {
+    const hop = Math.abs(Math.sin(elapsed * 7));
+    rig.position.y = hop * 0.34;
+    rig.rotation.set(0, Math.sin(elapsed * 3.5) * 0.35, Math.sin(elapsed * 7) * 0.06);
+    rig.scale.set(1, 1 + hop * 0.05, 1);
+    u.armL.shoulder.rotation.set(-2.9, 0, -0.5);
+    u.armR.shoulder.rotation.set(-2.9, 0, 0.5);
+    u.armL.elbow.rotation.x = Math.sin(elapsed * 10) * 0.4;
+    u.armR.elbow.rotation.x = -Math.sin(elapsed * 10) * 0.4;
+    u.legL.hip.rotation.x = Math.sin(elapsed * 7) * 0.35;
+    u.legR.hip.rotation.x = -Math.sin(elapsed * 7) * 0.35;
+    u.head.rotation.z = Math.sin(elapsed * 7) * 0.12;
+  } else if (caughtState) {
+    const t = charState.playerT;
+    const fall = Math.sin(Math.min(1, t / 0.45) * Math.PI);
+    rig.rotation.x = -fall * 1.15;
+    rig.rotation.y = t * 9 * (1 - t);
+    rig.position.y = fall * 0.16;
+    u.armL.shoulder.rotation.set(-2.4, 0, -0.9);
+    u.armR.shoulder.rotation.set(-2.4, 0, 0.9);
+    u.legL.hip.rotation.x = 0.7; u.legR.hip.rotation.x = -0.5;
+  } else if (moving) {
+    const speed = 9.5 + panic * 5.5;
+    u.walkPhase += dt * speed;
+    const ph = u.walkPhase;
+    const swing = Math.sin(ph);
+    const amp = 0.75 + panic * 0.35;
+    u.legL.hip.rotation.x = swing * amp;
+    u.legR.hip.rotation.x = -swing * amp;
+    u.legL.knee.rotation.x = Math.max(0, -Math.cos(ph)) * 0.9;
+    u.legR.knee.rotation.x = Math.max(0, Math.cos(ph)) * 0.9;
+    u.armL.shoulder.rotation.x = -swing * amp * 0.85;
+    u.armL.shoulder.rotation.z = -0.14 - panic * 0.25;
+    u.armL.elbow.rotation.x = -0.35 - Math.max(0, swing) * 0.5;
+    // Lantern arm: held forward, steadier, lantern pendulum swings
+    u.armR.shoulder.rotation.x = -0.72 + swing * 0.16;
+    u.armR.shoulder.rotation.z = 0.20;
+    u.armR.elbow.rotation.x = -0.55 + Math.cos(ph) * 0.10;
+    u.lantern.rotation.x = Math.sin(ph) * 0.38;
+    u.lantern.rotation.z = Math.cos(ph * 0.5) * 0.22;
+    const bob = Math.abs(Math.cos(ph)) * (0.055 + panic * 0.03);
+    rig.position.y = bob;
+    rig.rotation.x = 0.10 + panic * 0.16; // lean into run
+    // lean into turns
+    const ang = playerMesh.rotation.y;
+    let dAng = ang - charState.prevPlayerAngle;
+    dAng = Math.atan2(Math.sin(dAng), Math.cos(dAng));
+    rig.rotation.z = THREE.MathUtils.clamp(-dAng * 2.2, -0.28, 0.28);
+    charState.prevPlayerAngle = ang;
+    rig.rotation.y = 0;
+    rig.scale.set(1, 1 + Math.sin(ph * 2) * 0.018, 1);
+    u.head.rotation.y = Math.sin(ph * 0.5) * 0.08;
+    u.head.rotation.x = panic * -0.12;
+    u.scarfTail.rotation.x = -0.5 - panic * 0.5 + Math.sin(ph * 2) * 0.15;
+  } else {
+    // Idle: breathing, gentle sway, look around, lantern sway
+    const br = Math.sin(elapsed * 2.1);
+    rig.position.y = br * 0.018;
+    rig.rotation.set(0, 0, Math.sin(elapsed * 1.1) * 0.02);
+    rig.scale.set(1, 1 + br * 0.012, 1);
+    u.armL.shoulder.rotation.x = Math.sin(elapsed * 2.1) * 0.07;
+    u.armL.shoulder.rotation.z = -0.14;
+    u.armL.elbow.rotation.x = -0.22;
+    u.armR.shoulder.rotation.x = -0.62 + Math.sin(elapsed * 1.7) * 0.05;
+    u.armR.shoulder.rotation.z = 0.20;
+    u.armR.elbow.rotation.x = -0.55;
+    u.lantern.rotation.x = Math.sin(elapsed * 1.7) * 0.14;
+    u.lantern.rotation.z = Math.cos(elapsed * 1.3) * 0.10;
+    u.legL.hip.rotation.x = 0; u.legR.hip.rotation.x = 0;
+    u.legL.knee.rotation.x = 0.04; u.legR.knee.rotation.x = 0.04;
+    u.head.rotation.y = Math.sin(elapsed * 0.55) * 0.30;
+    u.head.rotation.x = Math.sin(elapsed * 0.8) * 0.05;
+    u.scarfTail.rotation.x = Math.sin(elapsed * 1.9) * 0.10;
+  }
+  // Lantern light flicker (subtle) + panic flare
+  u.lamp.intensity = 7.5 + Math.sin(elapsed * 11) * 0.55 + Math.sin(elapsed * 23.7) * 0.35 + panic * 1.6;
+  // Contact blob shrinks when airborne (celebrate hop)
+  const air = clamp01(rig.position.y / 0.35);
+  u.blob.scale.setScalar(1 - air * 0.35);
+  u.blob.material.opacity = 0.42 - air * 0.18;
+}
+
+function animateGhost(dt, elapsed, ghostDist) {
+  const u = ghostMesh.userData;
+  charState.ghostT += dt;
+  const learnPct = learner.learningPercent();
+  const learn = learnPct / 100;
+  const triumphant = charState.ghost === 'triumphant' && charState.ghostT < 1.15;
+  const stunned = charState.ghost === 'stunned' && charState.ghostT < 1.0;
+  if (charState.ghost === 'triumphant' && charState.ghostT >= 1.15) setCharState('ghost', 'stunned');
+  const clever = !triumphant && !stunned && !!game.predicted && game.state === 'playing';
+  const mood = triumphant ? 'triumphant' : stunned ? 'stunned' : clever ? 'clever' : 'hunting';
+  u.moodBlend += ((mood === 'clever' || mood === 'triumphant' ? 1 : 0) - u.moodBlend) * Math.min(1, dt * 6);
+  const mb = u.moodBlend;
+
+  // Face by mood
+  u.mouthGrin.visible = mb > 0.35 || triumphant;
+  u.fangs.visible = u.mouthGrin.visible;
+  u.mouthO.visible = !u.mouthGrin.visible;
+  const grinS = triumphant ? 1.45 : 0.85 + mb * 0.45;
+  u.mouthGrin.scale.set(grinS, grinS, 1);
+  u.fangs.scale.set(grinS, grinS, 1);
+  u.mouthO.scale.set(0.085, 0.125 * (stunned ? 0.55 : 1 + Math.sin(elapsed * 4) * 0.12), 0.05);
+  // Eyes: narrow when clever (lids down), wide when triumphant, dizzy when stunned
+  u.blinkAt -= dt;
+  if (u.blinkAt <= 0) { u.blinkT = 0.12; u.blinkAt = 2.6 + Math.random() * 2.4; }
+  if (u.blinkT > 0) u.blinkT -= dt;
+  const blink = u.blinkT > 0 ? 0.12 : 1;
+  u.eyes.forEach((e, i) => {
+    e.scale.y = blink * (stunned ? 0.45 : lerp(1, 0.62, mb) + (triumphant ? 0.25 : 0));
+    e.rotation.z = stunned ? Math.sin(elapsed * 9 + i * 3) * 0.5 : 0;
+  });
+  u.lids.forEach((lid) => { lid.position.y = lerp(0.115, 0.045, mb); });
+  u.brows[0].rotation.z = stunned ? 0.55 : lerp(-0.22, -0.62, mb);
+  u.brows[1].rotation.z = stunned ? -0.55 : lerp(0.22, 0.62, mb);
+  u.brows.forEach((b) => { b.position.y = 0.245 - mb * 0.035 + (triumphant ? 0.05 : 0); });
+  u.stars.visible = stunned;
+  if (stunned) {
+    u.stars.children.forEach((st, i) => {
+      const a = elapsed * 5.5 + i * (Math.PI * 2 / 3);
+      st.position.set(Math.cos(a) * 0.42, Math.sin(elapsed * 7 + i) * 0.07, Math.sin(a) * 0.42);
+      st.rotation.y = elapsed * 6 + i;
+    });
+  }
+
+  // Body: float bob + sway; grows/pulses with learning; colour shifts when clever
+  const rig = u.rig;
+  const baseScale = 1 + learn * 0.12;
+  if (reducedMotion) {
+    rig.scale.setScalar(baseScale);
+    rig.position.y = 0;
+  } else {
+    const excite = triumphant ? 1 : clever ? 0.7 : ghostDist < 4.4 ? 0.45 : 0.15;
+    rig.position.y = Math.sin(elapsed * (2.6 + excite * 2.2)) * 0.085 + (triumphant ? Math.abs(Math.sin(elapsed * 8)) * 0.16 : 0);
+    rig.rotation.z = Math.sin(elapsed * 1.9) * 0.055 + (stunned ? Math.sin(elapsed * 6) * 0.13 : 0);
+    rig.rotation.x = stunned ? Math.sin(elapsed * 5) * 0.08 : 0.05 + excite * 0.07;
+    const pulse = 1 + Math.sin(elapsed * (3 + learn * 3)) * (0.015 + learn * 0.03);
+    rig.scale.set(baseScale * pulse, baseScale / pulse, baseScale * pulse);
+    u.bow.rotation.z = -0.35 + Math.sin(elapsed * 3.1) * 0.10;
+    { const cs = 1 + Math.sin(elapsed * 4.2) * 0.10 + learn * 0.25;
+      u.core.scale.set(0.21 * cs, 0.26 * cs, 0.21 * cs); }
+    { const hs = 1 + Math.sin(elapsed * 6.5) * 0.16;
+      u.heart.scale.set(0.10 * hs, 0.11 * hs, 0.08 * hs); }
+    u.mats.forEach((m) => {
+      m.uniforms.uExcite.value = excite;
+      m.uniforms.uTint.value.setHex(clever || triumphant ? 0xc07dff : 0x8fa8ff);
+    });
+    u.glow.intensity = 8 + mb * 4 + Math.sin(elapsed * 5) * 1.1;
+    // Arms: reach toward player when close / intercepting; up when triumphant
+    const reachTarget = triumphant ? 0 : (ghostDist < 4.6 || clever) ? 1 : 0.25;
+    u.reach += (reachTarget - u.reach) * Math.min(1, dt * 4);
+    const reach = u.reach;
+    const wave = Math.sin(elapsed * 3.4) * 0.16;
+    if (triumphant) {
+      u.armL.shoulder.rotation.set(-2.85, 0, -0.65 + wave);
+      u.armR.shoulder.rotation.set(-2.85, 0, 0.65 - wave);
+      u.armL.elbow.rotation.x = Math.sin(elapsed * 11) * 0.45;
+      u.armR.elbow.rotation.x = -Math.sin(elapsed * 11) * 0.45;
+    } else if (stunned) {
+      u.armL.shoulder.rotation.set(0.25, 0, -0.95 + wave * 0.6);
+      u.armR.shoulder.rotation.set(0.25, 0, 0.95 - wave * 0.6);
+      u.armL.elbow.rotation.x = -0.2; u.armR.elbow.rotation.x = -0.2;
+    } else {
+      u.armL.shoulder.rotation.x = lerp(-0.15 + wave, -1.38, reach);
+      u.armR.shoulder.rotation.x = lerp(-0.15 - wave, -1.38, reach);
+      u.armL.shoulder.rotation.z = lerp(-0.25, -0.42, reach) + Math.sin(elapsed * 2.7) * 0.07;
+      u.armR.shoulder.rotation.z = lerp(0.25, 0.42, reach) - Math.sin(elapsed * 2.7) * 0.07;
+      const grab = Math.sin(elapsed * (5 + reach * 6)) * (0.12 + reach * 0.30);
+      u.armL.elbow.rotation.x = -0.25 - reach * 0.35 + grab;
+      u.armR.elbow.rotation.x = -0.25 - reach * 0.35 - grab;
+    }
+    // Wisps orbit + rise, faster when excited
+    const pos = u.wisps.geometry.attributes.position;
+    for (let i = 0; i < u.wispSeed.length; i++) {
+      const s = u.wispSeed[i];
+      const a = s.a + elapsed * s.s * (0.7 + excite);
+      const y = 0.15 + ((s.y + elapsed * 0.22 * s.s) % 1.6);
+      pos.setXYZ(i, Math.cos(a) * s.r, y, Math.sin(a) * s.r);
+    }
+    pos.needsUpdate = true;
+    u.wisps.material.opacity = quality === 'low' ? 0.5 : 0.75;
+  }
+  const air = clamp01((rig.position.y + 0.1) / 0.3);
+  u.blob.scale.setScalar(baseScale * (1 - air * 0.22));
+  u.blob.material.opacity = 0.30 - air * 0.10;
+}
+
 
 function buildWorld(maze, keys, exit, rng) {
   if (world) {
@@ -747,6 +1325,8 @@ function startLevel(level, mode) {
   game.ghostPath = null;
   game.predicted = null;
   game.invulnUntil = performance.now() + 1200;
+  setCharState('player', 'idle');
+  setCharState('ghost', 'hunting');
   playerMesh.visible = true;
   ghostMesh.visible = true;
   syncEntityPositions(0);
@@ -775,13 +1355,12 @@ function entityWorldPos(e) {
 function syncEntityPositions(elapsed) {
   player.pos.copy(entityWorldPos(player));
   ghost.pos.copy(entityWorldPos(ghost));
-  const bob = reducedMotion ? 0 : Math.sin(elapsed * 2.4) * 0.07;
   playerMesh.position.set(player.pos.x, 0, player.pos.z);
   const dirAngle = { right: Math.PI / 2, left: -Math.PI / 2, down: 0, up: Math.PI }[player.dir];
   playerMesh.rotation.y += ((dirAngle - playerMesh.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * 0.25;
   const invuln = performance.now() < game.invulnUntil;
-  playerMesh.visible = !invuln || Math.floor(performance.now() / 140) % 2 === 0;
-  ghostMesh.position.set(ghost.pos.x, 0.12 + bob, ghost.pos.z);
+  playerMesh.visible = !invuln || charState.player === 'caught' || Math.floor(performance.now() / 140) % 2 === 0;
+  ghostMesh.position.set(ghost.pos.x, 0.10, ghost.pos.z);
   const gAngle = { right: Math.PI / 2, left: -Math.PI / 2, down: 0, up: Math.PI }[ghost.dir];
   ghostMesh.rotation.y += ((gAngle - ghostMesh.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * 0.18;
 }
@@ -880,6 +1459,8 @@ function tryStartGhostMove() {
 
 function caught() {
   if (performance.now() < game.invulnUntil || game.state !== 'playing') return;
+  setCharState('player', 'caught');
+  setCharState('ghost', 'triumphant');
   game.lives--;
   sfx.caught();
   updateHUD();
@@ -900,6 +1481,7 @@ function caught() {
 }
 
 function completeLevel() {
+  setCharState('player', 'celebrate');
   const timeBonus = Math.max(0, 300 - Math.floor(game.time) * 2);
   game.score += 250 + timeBonus;
   sfx.win();
@@ -932,6 +1514,8 @@ function completeLevel() {
 }
 
 function gameOver() {
+  setCharState('player', 'caught');
+  setCharState('ghost', 'triumphant');
   game.state = 'gameOver';
   store.set('gly-learner', learner.serialize());
   if (game.score > best.score) {
@@ -1175,12 +1759,12 @@ function drawMinimap() {
 const camTarget = new THREE.Vector3();
 function snapCamera() {
   camTarget.copy(player.pos);
-  camera.position.set(player.pos.x, 19, player.pos.z + 11.5);
+  camera.position.set(player.pos.x, 16.5, player.pos.z + 11.0);
   camera.lookAt(player.pos.x, 0, player.pos.z - 1.2);
 }
 function updateCamera(dt) {
   camTarget.lerp(player.pos, 1 - Math.pow(0.0015, dt));
-  const desired = new THREE.Vector3(camTarget.x, 19, camTarget.z + 11.5);
+  const desired = new THREE.Vector3(camTarget.x, 16.5, camTarget.z + 11.0);
   camera.position.lerp(desired, 1 - Math.pow(0.0015, dt));
   camera.lookAt(camTarget.x, 0, camTarget.z - 1.2);
   moon.position.set(camTarget.x + 14, 26, camTarget.z + 8);
@@ -1264,6 +1848,9 @@ function animate(ts) {
     }
   }
 
+  const charDist = game.maze ? player.pos.distanceTo(ghost.pos) : 99;
+  if (playerMesh.visible || game.state !== 'playing') animatePlayer(dt, elapsed, charDist);
+  animateGhost(dt, elapsed, charDist);
   updateCamera(dt);
   drawMinimap();
   if (composer && bloomPass && bloomPass.enabled) composer.render();

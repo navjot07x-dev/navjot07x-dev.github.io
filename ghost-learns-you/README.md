@@ -61,6 +61,33 @@ A lantern-lit 3D maze rendered with Three.js (pinned CDN version, no build step)
 shadows and fog. Low disables bloom/reflections and reduces shadows so it runs on student
 laptops and phones. If WebGL is unavailable, the page shows a clear fallback message.
 
+## Characters
+
+Both characters are proper procedural chibi models built in code (Three.js
+primitives + custom shaders — no external model or texture files):
+
+- **The Explorer (you):** face with blinking eyes, brows, nose, smile and
+  cheeks; hair under an explorer cap; teal hoodie with zipper, pockets, belt
+  and coral scarf; backpack with straps; arms with hands/fingers and legs
+  with shoes. His right hand holds a swinging paper lantern (SSS-approx
+  shade + warm flickering point light). Procedural animation: walk cycle with
+  opposite arm/leg swing, body bob, lean into turns, idle breathing and
+  looking around, panic run + scared face when the ghost is close, a
+  fall-and-spin when caught, and a jump-with-arms-up celebration on level win.
+- **The Ghost:** translucent sheet body with a wavy animated tail, fresnel rim
+  glow, glowing inner core and heart, coral bow, big expressive eyes with
+  lids/brows, fanged grin, reaching arms with claw fingers, and orbiting
+  wisp particles. Her face and colour change with her mood — hunting,
+  clever grin + narrowed eyes when intercepting your predicted route,
+  triumphant when she catches you, then briefly stunned with dizzy stars so
+  you can respawn fairly. She visibly grows and pulses as her learning %
+  rises.
+
+Character materials use the same graphics pipeline as the maze (procedural
+grain, roughness variation, fresnel rim), contact shadows ground both
+characters, and Low quality reduces particles/shadows while keeping the
+characters fully modelled.
+
 ## Tech
 
 - Vanilla HTML/CSS/JavaScript + [Three.js](https://threejs.org/) (CDN, pinned `0.160.0`)
