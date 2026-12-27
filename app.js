@@ -22,6 +22,16 @@ function toast(msg) {
   setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 450); }, 2600);
 }
 
+/* ---------- Optional analytics (set gaId in data.js to enable) ---------- */
+if (P.gaId) {
+  const s = document.createElement("script");
+  s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${P.gaId}`;
+  document.head.appendChild(s);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = (...a) => window.dataLayer.push(a);
+  gtag("js", new Date()); gtag("config", P.gaId);
+}
+
 /* ---------- Profile ---------- */
 document.title = `${P.name} — Portfolio`;
 $("#navName").innerHTML = `${P.name.split(" ").map((w) => w[0]).join("")}<span>.</span>`;
@@ -47,6 +57,7 @@ $("#socials").innerHTML = [
   isRealUrl(P.github) && ["GitHub", P.github],
   isRealUrl(P.linkedin) && ["LinkedIn", P.linkedin],
   isRealUrl(P.twitter) && ["Twitter / X", P.twitter],
+  P.phone && [`📱 ${P.phone}`, "tel:" + P.phone.replace(/[^+\d]/g, "")],
   ["✉️ Email", `mailto:${P.email}`],
 ].filter(Boolean).map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener">${l}</a>`).join("");
 
@@ -100,7 +111,7 @@ addEventListener("keydown", (e) => e.key === "Escape" && closeModal());
 
 /* ---------- Projects ---------- */
 const categories = ["All", ...new Set(DATA.projects.map((p) => p.category))];
-let activeFilter = "All";
+let activeFilter = "All", query = "", sortMode = "new";
 $("#filters").innerHTML = categories
   .map((c) => `<button role="tab" data-filter="${c}" class="${c === "All" ? "active" : ""}">${c}</button>`)
   .join("");
@@ -127,18 +138,30 @@ function projectCard(p, i) {
 }
 
 function renderProjects() {
-  const list = DATA.projects.filter((p) => activeFilter === "All" || p.category === activeFilter);
+  let list = DATA.projects.filter((p) => activeFilter === "All" || p.category === activeFilter);
+  if (query) {
+    const q = query.toLowerCase();
+    list = list.filter((p) => `${p.title} ${p.description} ${p.tags.join(" ")}`.toLowerCase().includes(q));
+  }
+  list = [...list].sort((a, b) =>
+    sortMode === "az" ? a.title.localeCompare(b.title)
+    : sortMode === "old" ? parseInt(a.year) - parseInt(b.year)
+    : parseInt(b.year) - parseInt(a.year));
   $("#projectGrid").innerHTML = list.length
     ? list.map(projectCard).join("")
-    : `<p style="color:var(--muted)">No projects in this category yet.</p>`;
+    : `<p style="color:var(--muted)">No projects match. Try another search or category.</p>`;
   attachTilt();
 }
+$("#projectSearch").addEventListener("input", (e) => { query = e.target.value.trim(); renderProjects(); });
+$("#projectSort").addEventListener("change", (e) => { sortMode = e.target.value; renderProjects(); });
 $("#projectGrid").addEventListener("click", (e) => {
   if (e.target.closest("[data-action]")) return; // Demo/GitHub buttons handle themselves
   const card = e.target.closest(".card");
   if (!card) return;
   const p = DATA.projects[+card.dataset.index];
-  openModal(`<img class="hero-img" src="${p.image}" alt="${p.title}" onerror="this.remove()">
+  openModal(`${p.video
+    ? `<video controls preload="metadata" poster="${p.image}" style="width:100%;display:block;background:#000"><source src="${p.video}"></video>`
+    : `<img class="hero-img" src="${p.image}" alt="${p.title}" onerror="this.remove()">`}
     <div class="modal-inner">
       <span class="chip">${p.category}</span> <span class="year">${p.year}</span>
       <h3>${p.title}</h3><p>${p.description}</p>
@@ -287,16 +310,51 @@ if (P.leetcodeUsername) widgetCards.push(
    <img src="https://leetcard.jacoblin.cool/${P.leetcodeUsername}?theme=dark&font=Inter" alt="LeetCode stats" loading="lazy" onerror="this.closest('.live-widget').remove()"></div>`);
 $("#liveWidgets").innerHTML = widgetCards.join("");
 
+/* ---------- Learning log ("Now") ---------- */
+$("#logList").innerHTML = DATA.learningLog.map((l) => `
+  <div class="log-item"><span class="log-date">${l.date}</span><p>${l.text}</p></div>`).join("");
+
+/* ---------- Live GitHub repositories ---------- */
+if (P.githubUsername) {
+  const langColors = { JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5", Java: "#b07219", HTML: "#e34c26", CSS: "#563d7c", Vue: "#41b883" };
+  fetch(`https://api.github.com/users/${P.githubUsername}/repos?sort=updated&per_page=6`)
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((repos) => {
+      if (!repos.length) { $("#repoGrid").innerHTML = `<p style="color:var(--muted)">No public repositories yet.</p>`; return; }
+      $("#repoGrid").innerHTML = repos.map((r) => `
+        <a class="card repo-card" href="${r.html_url}" target="_blank" rel="noopener">
+          <h3>📦 ${r.name}</h3>
+          <p>${r.description || "No description yet."}</p>
+          <div class="repo-meta">
+            ${r.language ? `<span><i class="lang-dot" style="background:${langColors[r.language] || "#888"}"></i>${r.language}</span>` : ""}
+            <span>⭐ ${r.stargazers_count}</span><span>🍴 ${r.forks_count}</span>
+            <span>Updated ${new Date(r.updated_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>
+          </div></a>`).join("");
+    })
+    .catch(() => { $("#repoGrid").innerHTML = `<p style="color:var(--muted)">Couldn't load repositories right now — visit <a href="https://github.com/${P.githubUsername}">github.com/${P.githubUsername}</a>.</p>`; });
+}
+
 /* ---------- Quick contact + QR share ---------- */
 $("#quickActions").innerHTML = `
   ${P.whatsapp ? `<a class="btn" href="${P.whatsapp}" target="_blank" rel="noopener">💬 WhatsApp me</a>` : ""}
   <button class="btn btn-ghost" id="copyEmail" type="button">📋 Copy my email</button>
-  <a class="btn btn-ghost" href="${P.resume}" download>⬇ Resume (PDF)</a>`;
+  <a class="btn btn-ghost" href="${P.resume}" download>⬇ Resume (PDF)</a>
+  <a class="btn btn-ghost" href="resume.html" target="_blank" rel="noopener">🖨 Printable resume</a>`;
 $("#copyEmail").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(P.email); toast("✅ Email copied: " + P.email); }
   catch { toast(P.email); }
 });
 $("#qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(P.siteUrl)}`;
+$("#vcardBtn").addEventListener("click", () => {
+  const vcard = ["BEGIN:VCARD", "VERSION:3.0", `FN:${P.name}`, `TITLE:${P.role}`,
+    `EMAIL:${P.email}`, `TEL:${P.phone.replace(/[^+\d]/g, "")}`, `URL:${P.siteUrl}`, `URL:https://github.com/${P.githubUsername}`,
+    `ADR:;;${P.location};;;`, "END:VCARD"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([vcard], { type: "text/vcard" }));
+  a.download = "navjot-singh.vcf"; a.click();
+  URL.revokeObjectURL(a.href);
+  toast("📇 Contact downloaded — tap to save it");
+});
 
 /* ---------- Contact form (opens your mail app) ---------- */
 $("#contactForm").addEventListener("submit", async (e) => {

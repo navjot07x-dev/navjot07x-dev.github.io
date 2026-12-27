@@ -8,13 +8,15 @@ window.SITE_DATA = {
     tagline: "An Integrated BCA + MCA student and web developer — using modern tools and AI to build useful products, one project at a time.",
     currentlyLearning: ["React", "Spring Boot", "Data Structures & Algorithms", "Three.js"],
     location: "Amritsar, India",
-    email: "hello@example.com", // <- change to your real email
+    email: "navjot07x@gmail.com",
+    phone: "+91 79019 63319",
     github: "https://github.com/navjot07x-dev",
     linkedin: "", // paste your LinkedIn URL — button appears once set
     twitter: "",
     resume: "assets/resume.pdf",
     photo: "https://avatars.githubusercontent.com/u/266434734?v=4", // your GitHub avatar
-    whatsapp: "", // e.g. "https://wa.me/919876543210" — button appears when filled
+    whatsapp: "https://wa.me/917901963319",
+    gaId: "", // optional: paste your free Google Analytics ID (G-XXXX) to enable visitor analytics
     siteUrl: "https://navjot07x-dev.github.io/", // live URL — used for the QR code
     openToWork: true, // shows the "Open to Internships" badge in the hero
     githubUsername: "navjot07x-dev", // enables LIVE GitHub stats + contribution graph
@@ -175,6 +177,13 @@ window.SITE_DATA = {
   testimonials: [
     { quote: "A sincere and curious student who consistently submits quality work and helps classmates understand concepts.", name: "Computer Science Faculty", role: "Your College — replace with a real teacher's name + quote" },
     { quote: "Great team player — always ready to build, test, and present project ideas with enthusiasm.", name: "Classmate & Project Partner", role: "Replace with a real peer's name + quote" },
+  ],
+
+  // Learning log ("Now") — newest first; add a line each month.
+  learningLog: [
+    { date: "2026", text: "Redesigned my portfolio — clean light interface, custom project covers, live GitHub section, and this log." },
+    { date: "2026", text: "Learning React and Spring Boot alongside Semester 4 coursework (Java OOP, DBMS, DSA, Web Tech)." },
+    { date: "2026", text: "Published learning notes on DBMS normalisation, Java OOP, and web performance." },
   ],
 
   // "What I'm learning" notes — add a post by copying a block. Body = paragraphs.

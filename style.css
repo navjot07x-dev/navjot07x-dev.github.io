@@ -214,6 +214,21 @@ body[data-theme="dark"] .cert-full{background:linear-gradient(150deg,#23203a,#19
 .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--violet);color:#fff;font-weight:600;padding:13px 26px;border-radius:999px;z-index:300;transition:transform .4s cubic-bezier(.2,.8,.2,1);box-shadow:var(--shadow-lg)}
 .toast.show{transform:translateX(-50%) translateY(0)}
 
+/* Project controls, learning log, GitHub repos */
+.project-controls{display:flex;gap:10px;flex-wrap:wrap}
+.project-controls input,.project-controls select{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 16px;color:var(--text);font-family:inherit;font-size:.9rem;box-shadow:var(--shadow)}
+.project-controls input:focus,.project-controls select:focus{outline:2px solid var(--violet);outline-offset:1px}
+.log-list{display:grid;gap:0;border-left:2px solid color-mix(in srgb,var(--violet) 35%,var(--line))}
+.log-item{display:grid;grid-template-columns:90px 1fr;gap:18px;padding:14px 0 14px 24px;position:relative}
+.log-item::before{content:"";position:absolute;left:-8px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--violet);box-shadow:0 0 0 4px color-mix(in srgb,var(--violet) 18%,transparent)}
+.log-item .log-date{font-weight:700;color:var(--violet);font-size:.9rem}
+.log-item p{color:var(--muted)}
+.repo-card{padding:24px;cursor:default;text-decoration:none;color:var(--text);display:block}
+.repo-card h3{font-size:1.08rem;margin-bottom:8px;word-break:break-all}
+.repo-card p{color:var(--muted);font-size:.9rem;min-height:3.2em}
+.repo-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:.82rem;color:var(--muted)}
+.lang-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+
 @media (max-width:960px){
   .hero-grid{grid-template-columns:1fr;gap:36px}
   .scene-card{min-height:380px;height:auto}

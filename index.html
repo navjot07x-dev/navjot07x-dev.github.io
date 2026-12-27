@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://navjot07x-dev.github.io/assets/og-image.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="style.css?v=4" />
+<link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
 
@@ -101,8 +101,31 @@
   <div class="section-head reveal">
     <h2>My <span>projects</span></h2>
     <div class="filters" id="filters" role="tablist" aria-label="Filter projects"></div>
+    <div class="project-controls">
+      <input id="projectSearch" type="search" placeholder="🔍 Search projects…" aria-label="Search projects" />
+      <select id="projectSort" aria-label="Sort projects">
+        <option value="new">Newest first</option>
+        <option value="old">Oldest first</option>
+        <option value="az">A – Z</option>
+      </select>
+    </div>
   </div>
   <div class="grid" id="projectGrid"></div>
+</section>
+
+<!-- LEARNING LOG (rendered from data.js) -->
+<section class="section" id="now">
+  <div class="section-head reveal"><h2>Now — <span>learning log</span></h2></div>
+  <div class="log-list reveal" id="logList"></div>
+</section>
+
+<!-- GITHUB REPOS (live from GitHub API) -->
+<section class="section" id="github">
+  <div class="section-head reveal">
+    <h2>From my <span>GitHub</span></h2>
+    <a class="btn btn-ghost" href="https://github.com/navjot07x-dev" target="_blank" rel="noopener">View profile ↗</a>
+  </div>
+  <div class="grid" id="repoGrid"><p style="color:var(--muted)">Loading recent repositories…</p></div>
 </section>
 
 <!-- CERTIFICATES (rendered from data.js) -->
@@ -161,6 +184,7 @@
     <div>
       <h3>Scan to view my portfolio</h3>
       <p>Point your phone camera at this QR code — perfect for college events, vivas and connecting with recruiters.</p>
+      <button class="mini-btn primary" id="vcardBtn" type="button" style="margin-top:14px">📇 Download my contact (vCard)</button>
     </div>
   </div>
 </section>
@@ -176,7 +200,7 @@
   </div>
 </div>
 
-<script src="data.js?v=4"></script>
-<script type="module" src="app.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
