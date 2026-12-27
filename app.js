@@ -42,7 +42,7 @@ document.querySelector(".hero-actions").insertAdjacentHTML("beforeend",
 $("#heroAvatar").innerHTML = P.photo
   ? `<img src="${P.photo}" alt="${P.name}" onerror="this.remove()">${P.name.split(" ").map((w) => w[0]).join("")}`
   : P.name.split(" ").map((w) => w[0]).join("");
-if (P.openToWork) $("#workBadge").textContent = "Open to Internships · 2026";
+if (P.openToWork) $("#workBadge").textContent = "Open to Internships · 2027";
 else $("#workBadge").style.display = "none";
 $("#heroRole").textContent = P.role;
 $("#heroName").textContent = P.name;
@@ -262,7 +262,7 @@ if (P.githubUsername) {
 }
 
 /* ---------- Achievements ---------- */
-$("#achievementGrid").innerHTML = DATA.achievements.map((a) => `
+const _ach=$("#achievementGrid"); if(_ach) _ach.innerHTML = DATA.achievements.map((a) => `
   <article class="card ach-card">
     <div class="ach-icon">${a.icon}</div>
     <h3>${a.title}</h3>
@@ -271,7 +271,7 @@ $("#achievementGrid").innerHTML = DATA.achievements.map((a) => `
   </article>`).join("");
 
 /* ---------- Recommendations ---------- */
-$("#testimonialGrid").innerHTML = DATA.testimonials.map((t) => `
+const _testi=$("#testimonialGrid"); if(_testi) _testi.innerHTML = DATA.testimonials.map((t) => `
   <article class="card testi-card">
     <div class="quote">“</div>
     <blockquote>${t.quote}</blockquote>
