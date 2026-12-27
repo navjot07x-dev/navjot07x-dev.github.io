@@ -33,12 +33,10 @@ if (P.gaId) {
 }
 
 /* ---------- Profile ---------- */
-document.title = `${P.name} — Portfolio`;
 $("#navName").innerHTML = `${P.name.split(" ").map((w) => w[0]).join("")}<span>.</span>`;
 $("#navResume").href = P.resume;
-$("#navResume").setAttribute("download", "");
 document.querySelector(".hero-actions").insertAdjacentHTML("beforeend",
-  `<a class="btn btn-ghost" href="${P.resume}" download>⬇ Download Resume</a>`);
+  `<a class="btn btn-ghost" href="${P.resume}">🖨 View Resume</a>`);
 $("#heroAvatar").innerHTML = P.photo
   ? `<img src="${P.photo}" alt="${P.name}" onerror="this.remove()">${P.name.split(" ").map((w) => w[0]).join("")}`
   : P.name.split(" ").map((w) => w[0]).join("");
@@ -50,7 +48,7 @@ $("#heroTagline").textContent = P.tagline;
 $("#learningChips").textContent = (P.currentlyLearning || []).join(" · ");
 $("#heroStats").innerHTML = P.stats.map((s) => `<div><b>${s.value}</b><span>${s.label}</span></div>`).join("");
 $("#aboutText").textContent = P.about;
-$("#aboutMeta").textContent = `🎓 Integrated BCA + MCA · Semester ${DATA.education.semester} of ${DATA.education.totalSemesters}   ·   📍 ${P.location}   ·   ✉️ ${P.email}`;
+$("#aboutMeta").textContent = `🎓 Integrated BCA + MCA · Completed Semester ${DATA.education.semester} of ${DATA.education.totalSemesters}, Semester ${DATA.education.semester + 1} starting soon   ·   📍 ${P.location}   ·   ✉️ ${P.email}`;
 $("#footerText").textContent = `© ${new Date().getFullYear()} ${P.name} — Built with HTML, CSS & JavaScript`;
 const isRealUrl = (u) => { try { return new URL(u).pathname.replaceAll("/", "").length > 0; } catch { return false; } };
 $("#socials").innerHTML = [
@@ -68,7 +66,7 @@ $("#eduCard").innerHTML = `
   <p class="edu-college">🏫 ${EDU.college}</p>
   <p>${EDU.summary}</p>
   <div class="sem-progress">
-    <div class="sem-progress-row"><span>Semester ${EDU.semester} of ${EDU.totalSemesters}</span><b>${EDU.progress}% of degree</b></div>
+    <div class="sem-progress-row"><span>Completed Semester ${EDU.semester} of ${EDU.totalSemesters} · Semester ${EDU.semester + 1} starting soon</span><b>${EDU.progress}% of degree</b></div>
     <div class="progress-track"><div class="progress-fill" id="eduProgress" data-level="${EDU.progress}"></div></div>
   </div>
 `;
@@ -223,12 +221,8 @@ $("#certGrid").addEventListener("keydown", (e) => {
 
 /* ---------- Skills ---------- */
 $("#skillList").innerHTML = DATA.skills.map((s) => `
-  <div><div class="skill-row"><span>${s.name}</span><b>${s.level}%</b></div>
-  <div class="skill-bar"><div class="skill-fill" data-level="${s.level}"></div></div></div>`).join("");
-const skillIO = new IntersectionObserver((es) => es.forEach((e) => {
-  if (e.isIntersecting) { e.target.style.width = e.target.dataset.level + "%"; skillIO.unobserve(e.target); }
-}), { threshold: 0.4 });
-document.querySelectorAll(".skill-fill").forEach((el) => skillIO.observe(el));
+  <div class="skill-item"><div class="skill-row"><span>${s.name}</span></div>
+  <p class="skill-detail">${s.detail}</p></div>`).join("");
 
 /* ---------- Card 3D tilt (desktop only) ---------- */
 function attachTilt() {
@@ -247,7 +241,6 @@ function attachTilt() {
 
 /* ---------- Coding profiles (live GitHub stats when username set) ---------- */
 $("#codingStrip").innerHTML = DATA.codingProfiles
-  .filter((c) => !c.handle.includes("your-username")) // placeholder profiles stay hidden until real
   .map((c) => `<a class="coding-chip" href="${c.url}" target="_blank" rel="noopener">${c.icon} ${c.platform} <b>${c.handle}</b></a>`)
   .join("");
 if (P.githubUsername) {
@@ -338,17 +331,16 @@ if (P.githubUsername) {
 $("#quickActions").innerHTML = `
   ${P.whatsapp ? `<a class="btn" href="${P.whatsapp}" target="_blank" rel="noopener">💬 WhatsApp me</a>` : ""}
   <button class="btn btn-ghost" id="copyEmail" type="button">📋 Copy my email</button>
-  <a class="btn btn-ghost" href="${P.resume}" download>⬇ Resume (PDF)</a>
-  <a class="btn btn-ghost" href="resume.html" target="_blank" rel="noopener">🖨 Printable resume</a>`;
+  <a class="btn btn-ghost" href="resume.html" target="_blank" rel="noopener">🖨 Resume — print / save as PDF</a>`;
 $("#copyEmail").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(P.email); toast("✅ Email copied: " + P.email); }
   catch { toast(P.email); }
 });
 $("#qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(P.siteUrl)}`;
 $("#vcardBtn").addEventListener("click", () => {
-  const vcard = ["BEGIN:VCARD", "VERSION:3.0", `FN:${P.name}`, `TITLE:${P.role}`,
+  const vcard = ["BEGIN:VCARD", "VERSION:3.0", `FN:${P.name}`, `TITLE:${P.role}`, `ORG:Guru Nanak Dev University`,
     `EMAIL:${P.email}`, `TEL:${P.phone.replace(/[^+\d]/g, "")}`, `URL:${P.siteUrl}`, `URL:https://github.com/${P.githubUsername}`,
-    `ADR:;;${P.location};;;`, "END:VCARD"].join("\r\n");
+    `ADR:;;Amritsar;Punjab;;;India`, "END:VCARD"].join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([vcard], { type: "text/vcard" }));
   a.download = "navjot-singh.vcf"; a.click();
@@ -381,7 +373,8 @@ $("#contactForm").addEventListener("submit", async (e) => {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ name: f.get("name"), email: f.get("email"), message: f.get("message"), _subject: `Portfolio enquiry from ${f.get("name")}` }),
     });
-    if (!r.ok) throw new Error();
+    const result = await r.json().catch(() => null);
+    if (!r.ok || !result || String(result.success) !== "true") throw new Error();
     $("#formNote").textContent = "✅ Message sent to my inbox!";
     toast("✅ Message sent!");
     form.reset();

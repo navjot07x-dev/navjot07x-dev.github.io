@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Navjot Singh portfolio">
+  <rect width="1200" height="630" fill="#f6f7fb"/>
+  <circle cx="1120" cy="40" r="300" fill="#c7d2fe"/>
+  <circle cx="1140" cy="600" r="200" fill="#a5f3fc"/>
+  <rect x="90" y="92" width="230" height="46" rx="23" fill="#4f46e5"/>
+  <text x="205" y="123" font-family="Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="3" fill="#ffffff" text-anchor="middle">PORTFOLIO</text>
+  <text x="90" y="262" font-family="Arial, sans-serif" font-size="96" font-weight="800" fill="#131722">Navjot Singh</text>
+  <text x="90" y="338" font-family="Arial, sans-serif" font-size="44" fill="#4f46e5">Integrated BCA + MCA · GNDU Amritsar</text>
+  <text x="90" y="402" font-family="Arial, sans-serif" font-size="34" fill="#5b6478">Projects · Certificates · Skills · Learning Notes</text>
+  <text x="90" y="528" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#0891b2">Open to 2027 Internships · navjot07x-dev.github.io</text>
+</svg>

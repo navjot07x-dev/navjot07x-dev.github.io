@@ -1,6 +1,6 @@
 # Navjot Singh — Portfolio
 
-Personal portfolio website of **Navjot Singh**, Integrated BCA + MCA student from Amritsar, India.
+Personal portfolio website of **Navjot Singh**, Integrated BCA + MCA student at Guru Nanak Dev University, Amritsar, Punjab.
 
 **Live site:** https://navjot07x-dev.github.io/
 
@@ -9,7 +9,7 @@ Personal portfolio website of **Navjot Singh**, Integrated BCA + MCA student fro
 - About, education & journey
 - Projects with search, filter and sort — linked to real GitHub repos and live demos
 - Learning log and live GitHub repositories (GitHub API)
-- Certificates & awards, achievements, recommendations
+- Certificates (featured, with verify links)
 - Skills and what I'm currently learning
 - Contact form, QR code, vCard download and printable resume (`resume.html`)
 - Light/dark theme

@@ -5,7 +5,7 @@ window.SITE_DATA = {
   profile: {
     name: "Navjot Singh",
     role: "Integrated BCA + MCA Student · Aspiring Software Developer",
-    tagline: "An Integrated BCA + MCA student and web developer — using modern tools and AI to build useful products, one project at a time.",
+    tagline: "Integrated BCA + MCA student at Guru Nanak Dev University, Amritsar — aspiring software developer exploring AI and building useful products, one project at a time.",
     currentlyLearning: ["React", "Spring Boot", "Data Structures & Algorithms"],
     location: "Amritsar, India",
     email: "navjot07x@gmail.com",
@@ -13,7 +13,7 @@ window.SITE_DATA = {
     github: "https://github.com/navjot07x-dev",
     linkedin: "https://www.linkedin.com/in/navjot07x",
     twitter: "",
-    resume: "assets/resume.pdf",
+    resume: "resume.html",
     photo: "https://avatars.githubusercontent.com/u/266434734?v=4", // your GitHub avatar
     whatsapp: "https://wa.me/917901963319",
     gaId: "", // optional: paste your free Google Analytics ID (G-XXXX) to enable visitor analytics
@@ -23,10 +23,10 @@ window.SITE_DATA = {
     leetcodeUsername: "", // set yours to show the LeetCode stats card
     formspreeId: "", // free at formspree.io — enables real contact-form delivery (else opens mail app)
     about:
-      "I'm a student in the 5-year Integrated BCA + MCA programme at Guru Nanak Dev University, Amritsar, I have completed Semester 3 of 10, with Semester 4 starting soon. My strength is turning classroom concepts — OOP, DBMS, data structures, web technologies — into working projects you can actually click and use. I'm exploring software development and AI, and I'm actively looking for internships where I can learn from production code. I love games and AI. Languages: Punjabi (native), Hindi, and English (reading and writing).",
+      "I'm a student in the 5-year Integrated BCA + MCA programme at Guru Nanak Dev University, Amritsar. I have completed Semester 3 of 10, with Semester 4 starting soon. My strength is turning classroom concepts — OOP, DBMS, data structures, web technologies — into working projects you can actually click and use. I'm exploring software development and AI, and I'm actively looking for internships where I can learn from production code. I love games and AI. Languages: Punjabi (native), Hindi, and English (reading and writing).",
     stats: [
-      { value: "6", label: "Projects built" },
-      { value: "16", label: "Certifications" },
+      { value: "7", label: "Projects built" },
+      { value: "15", label: "Certifications" },
       { value: "2027", label: "Seeking internships" },
     ],
   },
@@ -42,13 +42,13 @@ window.SITE_DATA = {
     totalSemesters: 10,
     progress: 30,
     summary:
-      "A 5-year dual-degree programme covering computer science foundations in the BCA years, then advanced computing in the MCA years. Semester 4 starts soon; currently focused on full-stack development, Java, and building project-based skills alongside coursework.",
+      "A 5-year dual-degree programme covering computer science foundations in the BCA years, then advanced computing in the MCA years. Semester 4 starts soon; currently focused on software development, Python and SQL, and exploring AI and Generative AI alongside coursework.",
   },
 
   // ------------------------------------------------------------
   //  ADD A PROJECT: copy one { ... } block, paste it, edit values.
   //  category must match a filter: "Web" | "3D" | "App" | "Design"
-  //  image: link, or a local file like "assets/my-project.jpg"
+  //  image: link, or a local file like "assets/projects/my-project.svg"
   // ------------------------------------------------------------
   projects: [
     {
@@ -62,7 +62,7 @@ window.SITE_DATA = {
         learned: "How retrieval quality decides RAG quality — chunk size, hybrid search and phrase boosting mattered more than the model.",
       },
       tags: ["Python", "FastAPI", "ChromaDB", "Ollama", "RAG"],
-      image: "assets/projects/portfolio.jpg",
+      image: "assets/projects/local-rag-api.svg",
       live: "#",
       code: "https://github.com/navjot07x-dev/local-rag-api",
     },
@@ -72,8 +72,8 @@ window.SITE_DATA = {
       year: "2026",
       description: "Interactive CSV/Excel analytics dashboard with data-quality audit, cleaning, IQR outlier detection, Plotly charts and auto-insights, built with Streamlit.",
       tags: ["Python", "Streamlit", "Pandas", "Plotly"],
-      image: "assets/projects/campus.jpg",
-      live: "#",
+      image: "assets/projects/data-analytics-dashboard.svg",
+      live: "https://data-analytics-dashboard52k.streamlit.app/",
       code: "https://github.com/navjot07x-dev/data-analytics-dashboard",
     },
     {
@@ -87,14 +87,14 @@ window.SITE_DATA = {
         learned: "Designing content as data first makes a site easy to keep honest and up to date.",
       },
       tags: ["JavaScript", "CSS", "GitHub Pages"],
-      image: "assets/projects/portfolio.jpg",
+      image: "assets/projects/portfolio.svg",
       live: "https://navjot07x-dev.github.io/",
       code: "https://github.com/navjot07x-dev/navjot07x-dev.github.io",
     },
     {
       title: "Campus Connect",
       category: "Web",
-      year: "2025",
+      year: "2026",
       description: "A college notice & events portal — announcements, exams, events and timetable updates in one place, with category filters and posting saved in the browser.",
       caseStudy: {
         problem: "Notices get buried in chat groups and students miss deadlines and event updates.",
@@ -102,17 +102,17 @@ window.SITE_DATA = {
         learned: "DOM rendering, filtering and localStorage persistence, plus responsive front-end layout.",
       },
       tags: ["HTML/CSS", "JavaScript", "LocalStorage"],
-      image: "assets/projects/campus.jpg",
+      image: "assets/projects/campus-connect.svg",
       live: "https://navjot07x-dev.github.io/campus-connect/",
       code: "https://github.com/navjot07x-dev/campus-connect",
     },
     {
       title: "Library Management System",
       category: "App",
-      year: "2025",
+      year: "2026",
       description: "Console-based Java library system to list/add books, issue and return books with a late fine, and search by title or author — data persists to a file between runs.",
       tags: ["Java", "OOP", "File I/O"],
-      image: "assets/projects/library.jpg",
+      image: "assets/projects/library-management.svg",
       live: "#",
       code: "https://github.com/navjot07x-dev/library-management",
     },
@@ -122,17 +122,17 @@ window.SITE_DATA = {
       year: "2026",
       description: "Organise semester notes by subject, search topics fast, and revise with flashcards. Practice project for dynamic UI and local storage.",
       tags: ["JavaScript", "LocalStorage", "UI Design"],
-      image: "assets/projects/studymate.jpg",
+      image: "assets/projects/studymate.svg",
       live: "https://navjot07x-dev.github.io/studymate/",
       code: "https://github.com/navjot07x-dev/studymate",
     },
     {
       title: "Student Attendance Tracker",
       category: "Web",
-      year: "2025",
+      year: "2026",
       description: "Track subject-wise attendance, see percentage at a glance, and get warned before dropping below the 75% threshold.",
       tags: ["JavaScript", "LocalStorage", "DOM"],
-      image: "assets/projects/attendance.jpg",
+      image: "assets/projects/attendance-tracker.svg",
       live: "https://navjot07x-dev.github.io/attendance-tracker/",
       code: "https://github.com/navjot07x-dev/attendance-tracker",
     },
@@ -141,7 +141,7 @@ window.SITE_DATA = {
   // ------------------------------------------------------------
   //  ADD A CERTIFICATE: copy one { ... } block, paste it, edit.
   //  image: put your certificate photo in assets/certs/ first,
-  //         e.g. "assets/certs/nptel-c.jpg", or leave "" for the
+  //         e.g. "assets/certs/my-certificate.jpg", or leave "" for the
   //         styled preview. Paste the real verify link in "verify".
   // ------------------------------------------------------------
   certificates: [
@@ -265,11 +265,12 @@ window.SITE_DATA = {
   ],
 
   skills: [
-    { name: "Java & OOP", level: 80 },
-    { name: "HTML · CSS · JavaScript", level: 85 },
-    { name: "Python", level: 78 },
-    { name: "DBMS & SQL", level: 75 },
-    { name: "Data Structures & Algorithms", level: 70 },
-    { name: "Git, GitHub & Tools", level: 82 },
+    { name: "Python", detail: "FastAPI · Streamlit · Pandas · Plotly" },
+    { name: "Java & OOP", detail: "Console apps · Collections · File I/O" },
+    { name: "HTML · CSS · JavaScript", detail: "Responsive web apps · LocalStorage" },
+    { name: "DBMS & SQL", detail: "Schema design · Normalisation · Queries" },
+    { name: "AI & Generative AI", detail: "RAG · ChromaDB · Ollama · Prompt engineering" },
+    { name: "Git, GitHub & VS Code", detail: "Version control · GitHub Pages" },
+    { name: "Currently learning", detail: "React · Spring Boot · DSA · C++" },
   ],
 };

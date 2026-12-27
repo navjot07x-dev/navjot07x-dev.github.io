@@ -162,7 +162,10 @@ body[data-theme="dark"] .cert-preview{background:linear-gradient(150deg,#23203a,
 
 /* Skills */
 .skill-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px 40px}
-.skill-row{display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:7px}
+.skill-row{display:flex;justify-content:space-between;font-size:.95rem;margin-bottom:7px;font-weight:600}
+.skill-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow)}
+.skill-detail{color:var(--muted);font-size:.9rem}
+.section-note{color:var(--muted);max-width:640px}
 .skill-bar{height:8px;background:color-mix(in srgb,var(--muted) 18%,transparent);border-radius:99px;overflow:hidden}
 .skill-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--cyan));transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
 .live-widgets{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;margin-top:34px}
