@@ -35,12 +35,10 @@ if (P.gaId) {
 /* ---------- Profile ---------- */
 $("#navName").innerHTML = `${P.name.split(" ").map((w) => w[0]).join("")}<span>.</span>`;
 $("#navResume").href = P.resume;
-document.querySelector(".hero-actions").insertAdjacentHTML("beforeend",
-  `<a class="btn btn-ghost" href="${P.resume}">🖨 View Resume</a>`);
 $("#heroAvatar").innerHTML = P.photo
-  ? `<img src="${P.photo}" alt="${P.name}" onerror="this.remove()">${P.name.split(" ").map((w) => w[0]).join("")}`
+  ? `<img src="${P.photo}" alt="Photo of ${P.name}" width="80" height="80" decoding="async" onerror="this.remove()">${P.name.split(" ").map((w) => w[0]).join("")}`
   : P.name.split(" ").map((w) => w[0]).join("");
-if (P.openToWork) $("#workBadge").textContent = "Open to Internships · 2027";
+if (P.openToWork) $("#workBadge").textContent = "Open to 2027 Internships · GNDU Amritsar";
 else $("#workBadge").style.display = "none";
 $("#heroRole").textContent = P.role;
 $("#heroName").textContent = P.name;
@@ -88,8 +86,29 @@ addEventListener("scroll", () => {
   const max = document.documentElement.scrollHeight - innerHeight;
   $("#scrollProgress").style.width = (max > 0 ? (scrollY / max) * 100 : 0) + "%";
 }, { passive: true });
-$("#burger").addEventListener("click", () => $("#navLinks").classList.toggle("open"));
+$("#burger").addEventListener("click", () => {
+  const open = $("#navLinks").classList.toggle("open");
+  $("#burger").setAttribute("aria-expanded", String(open));
+});
 $("#navLinks").addEventListener("click", (e) => e.target.closest("a") && $("#navLinks").classList.remove("open"));
+
+/* ---------- Active nav highlight ---------- */
+const navObserver = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  document.querySelectorAll("#navLinks a[href^='#']").forEach((a) =>
+    a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+}), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("main section[id]").forEach((s) => navObserver.observe(s));
+
+/* ---------- Strengths + roadmap ---------- */
+$("#strengthGrid").innerHTML = (DATA.strengths || []).map((s) => `
+  <article class="card strength-card">
+    <div class="strength-icon" aria-hidden="true">${s.icon}</div>
+    <h3>${s.title}</h3><p>${s.detail}</p>
+    <a class="card-link" href="${s.link}" target="_blank" rel="noopener">Proof: ${s.proof} ↗</a>
+  </article>`).join("");
+$("#roadmapGrid").innerHTML = (DATA.roadmap || []).map((r) => `
+  <article class="roadmap-card"><h3>🎯 ${r.goal}</h3><p>${r.detail}</p></article>`).join("");
 
 /* ---------- Modal ---------- */
 const modal = $("#modal"), modalBody = $("#modalBody");
@@ -123,7 +142,7 @@ $("#filters").addEventListener("click", (e) => {
 
 function projectCard(p, i) {
   return `<article class="card" data-index="${DATA.projects.indexOf(p)}" tabindex="0" role="button" aria-label="Open ${p.title}">
-    <div class="card-img"><img src="${p.image}" alt="${p.title}" loading="lazy" onerror="this.remove()"></div>
+    <div class="card-img"><img src="${p.image}" alt="${p.title} project cover" loading="lazy" onerror="this.remove()"></div>
     <div class="card-body">
       <div class="card-top"><span class="chip">${p.category}</span><span class="year">${p.year}</span></div>
       <h3>${p.title}</h3><p>${p.description}</p>
@@ -135,7 +154,28 @@ function projectCard(p, i) {
     </div></article>`;
 }
 
+function featuredCard(p) {
+  const cs = p.caseStudy || {};
+  return `<article class="card featured-card" data-index="${DATA.projects.indexOf(p)}" tabindex="0" role="button" aria-label="Open ${p.title}">
+    <div class="card-img"><img src="${p.image}" alt="${p.title} project cover" loading="lazy" onerror="this.remove()"></div>
+    <div class="card-body">
+      <div class="card-top"><span class="chip">★ Featured · ${p.category}</span><span class="year">${p.year}</span></div>
+      <h3>${p.title}</h3><p class="featured-desc">${p.description}</p>
+      ${cs.problem ? `<div class="featured-case">
+        <div><h4>Problem</h4><p>${cs.problem}</p></div>
+        <div><h4>Built</h4><p>${cs.built}</p></div>
+        <div><h4>Learned</h4><p>${cs.learned}</p></div>
+      </div>` : ""}
+      <div class="tags">${p.tags.map((t) => `<span>${t}</span>`).join("")}</div>
+      <div class="card-actions">
+        ${p.live !== "#" ? `<a class="mini-btn primary" data-action="demo" href="${p.live}" target="_blank" rel="noopener">▶ Live Demo</a>` : ""}
+        <a class="mini-btn" data-action="code" href="${p.code}" target="_blank" rel="noopener">🐙 GitHub</a>
+      </div>
+    </div></article>`;
+}
+
 function renderProjects() {
+  const isDefaultView = activeFilter === "All" && !query && sortMode === "new";
   let list = DATA.projects.filter((p) => activeFilter === "All" || p.category === activeFilter);
   if (query) {
     const q = query.toLowerCase();
@@ -144,15 +184,19 @@ function renderProjects() {
   list = [...list].sort((a, b) =>
     sortMode === "az" ? a.title.localeCompare(b.title)
     : sortMode === "old" ? parseInt(a.year) - parseInt(b.year)
-    : parseInt(b.year) - parseInt(a.year));
-  $("#projectGrid").innerHTML = list.length
-    ? list.map(projectCard).join("")
+    : (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || parseInt(b.year) - parseInt(a.year));
+  const featured = isDefaultView ? list.filter((p) => p.featured) : [];
+  const gridList = isDefaultView ? list.filter((p) => !p.featured) : list;
+  $("#featuredGrid").innerHTML = featured.map(featuredCard).join("");
+  $("#featuredGrid").style.display = featured.length ? "" : "none";
+  $("#projectGrid").innerHTML = gridList.length
+    ? gridList.map(projectCard).join("")
     : `<p style="color:var(--muted)">No projects match. Try another search or category.</p>`;
   attachTilt();
 }
 $("#projectSearch").addEventListener("input", (e) => { query = e.target.value.trim(); renderProjects(); });
 $("#projectSort").addEventListener("change", (e) => { sortMode = e.target.value; renderProjects(); });
-$("#projectGrid").addEventListener("click", (e) => {
+["#projectGrid", "#featuredGrid"].forEach((sel) => $(sel).addEventListener("click", (e) => {
   if (e.target.closest("[data-action]")) return; // Demo/GitHub buttons handle themselves
   const card = e.target.closest(".card");
   if (!card) return;
@@ -174,10 +218,10 @@ $("#projectGrid").addEventListener("click", (e) => {
         ${p.code !== "#" ? `<a class="btn btn-ghost" href="${p.code}" target="_blank" rel="noopener">Source code</a>` : ""}
       </div>
     </div>`);
-});
-$("#projectGrid").addEventListener("keydown", (e) => {
+}));
+["#projectGrid", "#featuredGrid"].forEach((sel) => $(sel).addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.classList.contains("card")) e.target.click();
-});
+}));
 
 /* ---------- Certificates ---------- */
 function certPreview(c, big = false) {
@@ -186,20 +230,27 @@ function certPreview(c, big = false) {
     : `<div class="cert-preview"><b>${c.title}</b><small>${c.issuer} · ${c.date}</small><img src="${c.image}" alt="" loading="lazy" onerror="this.remove()"></div>`;
   return `<div class="${big ? "cert-full" : "cert-preview"}">
     <div class="cert-seal">🏆</div><b>${c.title}</b><small>${c.issuer} · ${c.date}</small>
-    <small>Credential ID: ${c.credentialId}</small></div>`;
+    ${c.credentialId ? `<small>Credential ID: ${c.credentialId}</small>` : `<small>Listed on LinkedIn</small>`}</div>`;
 }
 window.__certFallback = `<div class="cert-full"><div class="cert-seal">🏆</div><b>Certificate</b></div>`;
 
-$("#certGrid").innerHTML = DATA.certificates.map((c, i) => `
-  <article class="card cert-card" data-cert="${i}" tabindex="0" role="button" aria-label="View ${c.title} certificate">
-    ${certPreview(c)}
-    <div class="card-body">
-      <div class="card-top"><span class="year">${c.issuer}</span><span class="year">${c.date}</span></div>
-      <h3>${c.title}</h3>
-      <div class="tags">${c.skills.map((s) => `<span>${s}</span>`).join("")}</div>
-      <div class="card-link">View certificate →</div>
-    </div></article>`).join("");
-$("#certGrid").addEventListener("click", (e) => {
+const certGroups = {};
+DATA.certificates.forEach((c, i) => { (certGroups[c.issuer] ||= []).push([c, i]); });
+$("#certGroups").innerHTML = Object.entries(certGroups).map(([issuer, items]) => `
+  <div class="cert-group">
+    <h3 class="cert-group-title">${issuer} <span>${items.length} certificate${items.length > 1 ? "s" : ""}</span></h3>
+    <div class="grid cert-grid">${items.map(([c, i]) => `
+      <article class="card cert-card" data-cert="${i}" tabindex="0" role="button" aria-label="View ${c.title} certificate">
+        ${certPreview(c)}
+        <div class="card-body">
+          <div class="card-top"><span class="year">${c.issuer}</span><span class="year">${c.date}</span></div>
+          <h3>${c.title}</h3>
+          <div class="tags">${c.skills.map((s) => `<span>${s}</span>`).join("")}</div>
+          <div class="card-link">${c.verify ? "View & verify →" : "View details →"}</div>
+        </div></article>`).join("")}
+    </div>
+  </div>`).join("");
+$("#certGroups").addEventListener("click", (e) => {
   const card = e.target.closest("[data-cert]");
   if (!card) return;
   const c = DATA.certificates[+card.dataset.cert];
@@ -208,21 +259,24 @@ $("#certGrid").addEventListener("click", (e) => {
       <h3>${c.title}</h3>
       <p><b style="color:var(--text)">Issuer:</b> ${c.issuer}<br>
          <b style="color:var(--text)">Issued:</b> ${c.date}<br>
-         <b style="color:var(--text)">Credential ID:</b> ${c.credentialId}</p>
+         ${c.credentialId ? `<b style="color:var(--text)">Credential ID:</b> ${c.credentialId}` : "Full credential details on LinkedIn."}</p>
       <div class="tags">${c.skills.map((s) => `<span>${s}</span>`).join("")}</div>
       <div class="modal-actions">
-        ${c.verify !== "#" ? `<a class="btn" href="${c.verify}" target="_blank" rel="noopener">Verify credential ↗</a>` : ""}
+        ${c.verify ? `<a class="btn" href="${c.verify}" target="_blank" rel="noopener">Verify credential ↗</a>` : `<a class="btn" href="${P.linkedin}" target="_blank" rel="noopener">See on LinkedIn ↗</a>`}
       </div>
     </div>`);
 });
-$("#certGrid").addEventListener("keydown", (e) => {
+$("#certGroups").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.closest("[data-cert]")) e.target.closest("[data-cert]").click();
 });
 
 /* ---------- Skills ---------- */
-$("#skillList").innerHTML = DATA.skills.map((s) => `
-  <div class="skill-item"><div class="skill-row"><span>${s.name}</span></div>
-  <p class="skill-detail">${s.detail}</p></div>`).join("");
+$("#skillList").innerHTML = (DATA.skillGroups || []).map((g) => `
+  <div class="skill-group">
+    <h3 class="skill-group-title">${g.group}</h3>
+    ${g.items.map((s) => `<div class="skill-item"><div class="skill-row"><span>${s.name}</span>${s.link ? `<a class="skill-proof" href="${s.link}" target="_blank" rel="noopener" aria-label="See ${s.name} in a project">proof ↗</a>` : ""}</div>
+    <p class="skill-detail">${s.detail}</p></div>`).join("")}
+  </div>`).join("");
 
 /* ---------- Card 3D tilt (desktop only) ---------- */
 function attachTilt() {
@@ -324,7 +378,7 @@ if (P.githubUsername) {
             <span>Updated ${new Date(r.updated_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</span>
           </div></a>`).join("");
     })
-    .catch(() => { $("#repoGrid").innerHTML = `<p style="color:var(--muted)">Couldn't load repositories right now — visit <a href="https://github.com/${P.githubUsername}">github.com/${P.githubUsername}</a>.</p>`; });
+    .catch(() => { /* keep static fallback cards already in the page */ });
 }
 
 /* ---------- Quick contact + QR share ---------- */

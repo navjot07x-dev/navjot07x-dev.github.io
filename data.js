@@ -4,7 +4,7 @@
 window.SITE_DATA = {
   profile: {
     name: "Navjot Singh",
-    role: "Integrated BCA + MCA Student · Aspiring Software Developer",
+    role: "Aspiring Software Developer · Python, Java & AI",
     tagline: "Integrated BCA + MCA student at Guru Nanak Dev University, Amritsar — aspiring software developer exploring AI and building useful products, one project at a time.",
     currentlyLearning: ["React", "Spring Boot", "Data Structures & Algorithms"],
     location: "Amritsar, India",
@@ -27,7 +27,7 @@ window.SITE_DATA = {
     stats: [
       { value: "7", label: "Projects built" },
       { value: "15", label: "Certifications" },
-      { value: "2027", label: "Seeking internships" },
+      { value: "GNDU", label: "Amritsar · Sem 4 soon" },
     ],
   },
 
@@ -53,6 +53,7 @@ window.SITE_DATA = {
   projects: [
     {
       title: "Local RAG API",
+      featured: true,
       category: "AI",
       year: "2026",
       description: "100% local, offline document Q&A (RAG) API using FastAPI, ChromaDB (hybrid vector + BM25 RRF) and Ollama — answers grounded in your files with page-level citations.",
@@ -68,9 +69,15 @@ window.SITE_DATA = {
     },
     {
       title: "Data Analytics Dashboard",
+      featured: true,
       category: "AI",
       year: "2026",
       description: "Interactive CSV/Excel analytics dashboard with data-quality audit, cleaning, IQR outlier detection, Plotly charts and auto-insights, built with Streamlit.",
+      caseStudy: {
+        problem: "Raw CSV/Excel files hide missing values, duplicates and outliers, so charts built straight on them mislead.",
+        built: "A Streamlit dashboard that audits data quality first, cleans it, flags outliers with IQR, then shows Plotly charts and auto-generated insights. Deployed live on Streamlit Cloud with sample data.",
+        learned: "Data cleaning and honest auditing matter more than fancy charts — insights are only as good as the data under them.",
+      },
       tags: ["Python", "Streamlit", "Pandas", "Plotly"],
       image: "assets/projects/data-analytics-dashboard.svg",
       live: "https://data-analytics-dashboard52k.streamlit.app/",
@@ -111,6 +118,11 @@ window.SITE_DATA = {
       category: "App",
       year: "2026",
       description: "Console-based Java library system to list/add books, issue and return books with a late fine, and search by title or author — data persists to a file between runs.",
+      caseStudy: {
+        problem: "Tracking issued books, returns and late fines by hand is error-prone, even for a small library.",
+        built: "A menu-driven Java console app: add/list/search books, issue and return with a small late fine, and persistence to a text file between runs.",
+        learned: "OOP design in practice — encapsulation, ArrayList and streams, and file I/O for simple persistence.",
+      },
       tags: ["Java", "OOP", "File I/O"],
       image: "assets/projects/library-management.svg",
       live: "#",
@@ -121,6 +133,11 @@ window.SITE_DATA = {
       category: "App",
       year: "2026",
       description: "Organise semester notes by subject, search topics fast, and revise with flashcards. Practice project for dynamic UI and local storage.",
+      caseStudy: {
+        problem: "Class notes scattered across notebooks and chats are hard to search the night before a test.",
+        built: "Subject-wise notes with instant search and tap-to-flip flashcards for revision, saved in the browser with localStorage.",
+        learned: "JavaScript CRUD, live filtering and designing a small tool around one clear student workflow.",
+      },
       tags: ["JavaScript", "LocalStorage", "UI Design"],
       image: "assets/projects/studymate.svg",
       live: "https://navjot07x-dev.github.io/studymate/",
@@ -131,6 +148,11 @@ window.SITE_DATA = {
       category: "Web",
       year: "2026",
       description: "Track subject-wise attendance, see percentage at a glance, and get warned before dropping below the 75% threshold.",
+      caseStudy: {
+        problem: "Students often realise too late that their attendance has dropped below the 75% requirement.",
+        built: "Subject-wise attendance tracking with live percentage calculation and a warning before crossing the 75% threshold, saved in localStorage.",
+        learned: "State management and dynamic DOM rendering — every tap must update percentages and warnings instantly.",
+      },
       tags: ["JavaScript", "LocalStorage", "DOM"],
       image: "assets/projects/attendance-tracker.svg",
       live: "https://navjot07x-dev.github.io/attendance-tracker/",
@@ -217,6 +239,69 @@ window.SITE_DATA = {
       image: "",
       verify: "https://alison.com/verify/461938f9a7",
     },
+    {
+      title: "Generative AI: Introduction and Applications",
+      issuer: "IBM",
+      date: "2026",
+      credentialId: "",
+      skills: ["Generative AI"],
+      image: "",
+      verify: "",
+    },
+    {
+      title: "Generative AI: Prompt Engineering Basics",
+      issuer: "IBM",
+      date: "2026",
+      credentialId: "",
+      skills: ["Prompt Engineering"],
+      image: "",
+      verify: "",
+    },
+    {
+      title: "Generative AI: Foundation Models and Platforms",
+      issuer: "IBM",
+      date: "2026",
+      credentialId: "",
+      skills: ["Foundation Models", "LLMs"],
+      image: "",
+      verify: "",
+    },
+    {
+      title: "Generative AI: Business Transformation and Career Growth",
+      issuer: "IBM",
+      date: "2026",
+      credentialId: "",
+      skills: ["Generative AI"],
+      image: "",
+      verify: "",
+    },
+    {
+      title: "Generative AI: Impact, Considerations, and Ethical Issues",
+      issuer: "IBM",
+      date: "2026",
+      credentialId: "",
+      skills: ["AI Ethics"],
+      image: "",
+      verify: "",
+    },
+    {
+      title: "Introduction to Generative AI for Developers With Copilot",
+      issuer: "Microsoft",
+      date: "2026",
+      credentialId: "",
+      skills: ["Generative AI", "GitHub Copilot"],
+      image: "",
+      verify: "",
+    },
+    {
+      title: "AI Awareness for Safety Professionals",
+      issuer: "Alison",
+      date: "2026",
+      credentialId: "",
+      skills: ["Artificial Intelligence"],
+      image: "",
+      verify: "",
+    },
   ],
 
   // Coding profiles — set handle + url to yours; GitHub stats load live if githubUsername is set above.
@@ -264,13 +349,44 @@ window.SITE_DATA = {
     },
   ],
 
-  skills: [
-    { name: "Python", detail: "FastAPI · Streamlit · Pandas · Plotly" },
-    { name: "Java & OOP", detail: "Console apps · Collections · File I/O" },
-    { name: "HTML · CSS · JavaScript", detail: "Responsive web apps · LocalStorage" },
-    { name: "DBMS & SQL", detail: "Schema design · Normalisation · Queries" },
-    { name: "AI & Generative AI", detail: "RAG · ChromaDB · Ollama · Prompt engineering" },
-    { name: "Git, GitHub & VS Code", detail: "Version control · GitHub Pages" },
-    { name: "Currently learning", detail: "React · Spring Boot · DSA · C++" },
+  strengths: [
+    { icon: "🤖", title: "AI tools with local LLMs", detail: "Private, offline AI that runs on your own machine — document Q&A with citations, no API keys, no data leaving the device.", proof: "Local RAG API", link: "https://github.com/navjot07x-dev/local-rag-api" },
+    { icon: "📊", title: "Data dashboards", detail: "Turn messy CSV/Excel files into clean, honest insights — quality audit, cleaning, outlier detection and interactive charts.", proof: "Data Analytics Dashboard", link: "https://data-analytics-dashboard52k.streamlit.app/" },
+    { icon: "🎓", title: "Web apps for students", detail: "Small, fast tools for real student problems — notes, attendance and campus notices that work in the browser, no sign-up.", proof: "StudyMate · Campus Connect · Attendance Tracker", link: "https://navjot07x-dev.github.io/studymate/" },
+    { icon: "☕", title: "Java OOP systems", detail: "Console systems built on clean object-oriented design — classes, collections and file persistence.", proof: "Library Management System", link: "https://github.com/navjot07x-dev/library-management" },
+  ],
+
+  roadmap: [
+    { goal: "React", detail: "Build component-based UIs beyond vanilla JavaScript — goal for Semester 4." },
+    { goal: "Spring Boot", detail: "Java backends and REST APIs, building on OOP and DBMS coursework — goal for Semester 4." },
+    { goal: "DSA + C++", detail: "Data structures, algorithms and problem-solving practice for internships — ongoing goal." },
+    { goal: "2027 internship", detail: "Apply what I build in a real team and learn from production code — actively seeking." },
+  ],
+
+  skillGroups: [
+    { group: "Languages", items: [
+      { name: "Python", detail: "FastAPI · Streamlit · Pandas · Plotly", link: "https://github.com/navjot07x-dev/local-rag-api" },
+      { name: "Java", detail: "OOP · Collections · File I/O", link: "https://github.com/navjot07x-dev/library-management" },
+      { name: "JavaScript", detail: "DOM apps · LocalStorage · Live search", link: "https://github.com/navjot07x-dev/studymate" },
+      { name: "SQL", detail: "Schema design · Normalisation · Queries" },
+    ]},
+    { group: "AI & Data", items: [
+      { name: "Local RAG", detail: "ChromaDB · Ollama · Hybrid search · Citations", link: "https://github.com/navjot07x-dev/local-rag-api" },
+      { name: "Generative AI", detail: "Prompt engineering · LLMs · AI-assisted development" },
+      { name: "Data analysis", detail: "Pandas cleaning · IQR outliers · Plotly charts", link: "https://github.com/navjot07x-dev/data-analytics-dashboard" },
+    ]},
+    { group: "Web", items: [
+      { name: "HTML · CSS", detail: "Responsive layout · Light/dark themes · Accessibility basics" },
+      { name: "FastAPI · Streamlit", detail: "APIs and data apps, deployed live" },
+      { name: "GitHub Pages", detail: "Static hosting for this portfolio and web apps" },
+    ]},
+    { group: "Tools", items: [
+      { name: "Git & GitHub", detail: "Version control · READMEs · Live demos" },
+      { name: "VS Code", detail: "Daily editor for Python, Java and web work" },
+    ]},
+    { group: "Currently learning", items: [
+      { name: "React · Spring Boot", detail: "Semester 4 goals — component UIs and Java backends" },
+      { name: "DSA · C++", detail: "Problem-solving practice for internships" },
+    ]},
   ],
 };

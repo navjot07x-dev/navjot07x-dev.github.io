@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Navjot Singh — Integrated BCA + MCA Student Portfolio</title>
-<meta name="description" content="Navjot Singh — Integrated BCA + MCA student at Guru Nanak Dev University, Amritsar. Aspiring software developer exploring AI. Projects, certificates, skills and learning notes." />
+<meta name="description" content="Navjot Singh — Aspiring Software Developer (Python, Java & AI), Integrated BCA + MCA student at Guru Nanak Dev University, Amritsar. 7 projects, 15 certifications, open to 2027 internships." />
+<link rel="canonical" href="https://navjot07x-dev.github.io/" />
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <meta name="theme-color" content="#4f46e5" />
 <meta property="og:type" content="website" />
@@ -12,18 +13,27 @@
 <meta property="og:description" content="Projects, certificates, skills and learning notes of an Integrated BCA + MCA student at Guru Nanak Dev University, Amritsar, exploring AI. Open to 2027 internships." />
 <meta property="og:url" content="https://navjot07x-dev.github.io/" />
 <meta property="og:image" content="https://navjot07x-dev.github.io/assets/og-image.svg" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Navjot Singh — Aspiring Software Developer · Python, Java & AI" />
+<meta name="twitter:description" content="Integrated BCA + MCA at Guru Nanak Dev University, Amritsar. 7 projects, 15 certifications, open to 2027 internships." />
+<link rel="manifest" href="manifest.webmanifest" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Navjot Singh","url":"https://navjot07x-dev.github.io/","jobTitle":"Aspiring Software Developer","affiliation":{"@type":"CollegeOrUniversity","name":"Guru Nanak Dev University","address":{"@type":"PostalAddress","addressLocality":"Amritsar","addressRegion":"Punjab","addressCountry":"IN"}},"sameAs":["https://github.com/navjot07x-dev","https://www.linkedin.com/in/navjot07x"],"knowsLanguage":["Punjabi","Hindi","English"],"knowsAbout":["Python","Java","JavaScript","SQL","Generative AI","Retrieval-Augmented Generation"]}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="style.css?v=8" />
+<link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <div id="scrollProgress"></div>
 
 <header class="nav" id="nav">
   <a class="logo" href="#top" id="navName">AC<span>.</span></a>
-  <nav class="nav-links" id="navLinks">
-    <a href="#education">Education</a>
+  <nav class="nav-links" id="navLinks" aria-label="Main">
+    <a href="#about">About</a>
     <a href="#projects">Projects</a>
     <a href="#certificates">Certificates</a>
     <a href="#skills">Skills</a>
@@ -32,9 +42,10 @@
     <a class="btn btn-small" id="navResume" href="resume.html">Resume</a>
     <button id="themeToggle" class="theme-btn" aria-label="Toggle light/dark theme">🌙</button>
   </nav>
-  <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
 </header>
 
+<main id="main">
 <!-- HERO -->
 <section class="hero" id="top">
  <div class="hero-grid">
@@ -49,13 +60,15 @@
     <p class="learning-line">Currently learning: <span id="learningChips"></span></p>
     <div class="hero-actions">
       <a href="#projects" class="btn">View Projects</a>
-      <a href="#certificates" class="btn btn-ghost">Certificates</a>
+      <a href="resume.html" class="btn btn-ghost">Resume</a>
+      <a href="https://github.com/navjot07x-dev" class="btn btn-ghost" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://www.linkedin.com/in/navjot07x" class="btn btn-ghost" target="_blank" rel="noopener">LinkedIn ↗</a>
     </div>
     <div class="hero-stats" id="heroStats"></div>
     <div class="coding-strip" id="codingStrip"></div>
   </div>
   <div class="scene-card code-card" id="codeCard">
-    <span class="float-chip fc1">☕ Java</span>
+    <span class="float-chip fc1">🐍 Python · AI</span>
     <span class="float-chip fc2">⚛️ Learning React</span>
     <span class="float-chip fc3">🐙 @navjot07x-dev</span>
     <div class="code-head">
@@ -66,9 +79,11 @@
     <pre class="code-body" aria-label="Developer profile as code"><code><span class="code-line"><span class="tk-k">const</span> navjot <span class="tk-p">=</span> {</span>
 <span class="code-line">  name: <span class="tk-s">"Navjot Singh"</span>,</span>
 <span class="code-line">  degree: <span class="tk-s">"Integrated BCA + MCA"</span>,</span>
+<span class="code-line">  university: <span class="tk-s">"GNDU, Amritsar"</span>,</span>
 <span class="code-line">  semester: <span class="tk-n">3</span> <span class="tk-p">/* completed, Sem 4 soon */</span>,</span>
 <span class="code-line">  skills: [<span class="tk-s">"Python"</span>, <span class="tk-s">"Java"</span>, <span class="tk-s">"JavaScript"</span>, <span class="tk-s">"SQL"</span>],</span>
 <span class="code-line">  learning: [<span class="tk-s">"React"</span>, <span class="tk-s">"Spring Boot"</span>, <span class="tk-s">"DSA"</span>],</span>
+<span class="code-line">  focus: <span class="tk-s">"AI tools people can use"</span>,</span>
 <span class="code-line">  goal: <span class="tk-s">"2027 internship 🚀"</span></span>
 <span class="code-line">};</span>
 <span class="code-line"><span class="tk-f">navjot</span>.<span class="tk-f">buildProjects</span>(); <span class="cursor"></span></span></code></pre>
@@ -87,6 +102,15 @@
   <p class="meta" id="aboutMeta"></p>
 </section>
 
+<!-- WHAT I CAN BUILD (rendered from data.js) -->
+<section class="section" id="strengths">
+  <div class="section-head reveal">
+    <h2>What I can <span>build</span></h2>
+    <p class="section-note">Four strengths, each backed by a real project you can open.</p>
+  </div>
+  <div class="grid strength-grid" id="strengthGrid"></div>
+</section>
+
 <!-- EDUCATION (rendered from data.js) -->
 <section class="section" id="education">
   <div class="section-head reveal">
@@ -99,6 +123,7 @@
 <section class="section" id="projects">
   <div class="section-head reveal">
     <h2>My <span>projects</span></h2>
+    <p class="section-note">Two featured builds first — click any card for the problem, what I built, and what I learned.</p>
     <div class="filters" id="filters" role="tablist" aria-label="Filter projects"></div>
     <div class="project-controls">
       <input id="projectSearch" type="search" placeholder="🔍 Search projects…" aria-label="Search projects" />
@@ -109,12 +134,15 @@
       </select>
     </div>
   </div>
+  <div class="featured-grid" id="featuredGrid"></div>
   <div class="grid" id="projectGrid"></div>
 </section>
 
 <!-- LEARNING LOG (rendered from data.js) -->
 <section class="section" id="now">
-  <div class="section-head reveal"><h2>Now — <span>learning log</span></h2></div>
+  <div class="section-head reveal"><h2>Now — <span>learning &amp; goals</span></h2>
+    <p class="section-note">Semester 4 goals, framed honestly as goals — not achievements yet.</p></div>
+  <div class="roadmap-grid reveal" id="roadmapGrid"></div>
   <div class="log-list reveal" id="logList"></div>
 </section>
 
@@ -124,22 +152,27 @@
     <h2>From my <span>GitHub</span></h2>
     <a class="btn btn-ghost" href="https://github.com/navjot07x-dev" target="_blank" rel="noopener">View profile ↗</a>
   </div>
-  <div class="grid" id="repoGrid"><p style="color:var(--muted)">Loading recent repositories…</p></div>
+  <div class="grid" id="repoGrid">
+    <a class="card repo-card" href="https://github.com/navjot07x-dev/local-rag-api" target="_blank" rel="noopener"><h3>📦 local-rag-api</h3><p>100% local, offline Document Q&amp;A (RAG) API using FastAPI, ChromaDB and Ollama.</p><div class="repo-meta"><span>Python</span></div></a>
+    <a class="card repo-card" href="https://github.com/navjot07x-dev/data-analytics-dashboard" target="_blank" rel="noopener"><h3>📦 data-analytics-dashboard</h3><p>Interactive CSV/Excel analytics dashboard with quality audit, cleaning and Plotly charts.</p><div class="repo-meta"><span>Python</span></div></a>
+    <a class="card repo-card" href="https://github.com/navjot07x-dev/navjot07x-dev.github.io" target="_blank" rel="noopener"><h3>📦 navjot07x-dev.github.io</h3><p>This portfolio — data-driven projects, certificates and live GitHub section.</p><div class="repo-meta"><span>JavaScript</span></div></a>
+  </div>
 </section>
 
 <!-- CERTIFICATES (rendered from data.js) -->
 <section class="section" id="certificates">
   <div class="section-head reveal">
     <h2>Certificates</h2>
-    <p class="section-note">8 featured of 15 certifications — full list with verify links on my <a href="https://www.linkedin.com/in/navjot07x" target="_blank" rel="noopener">LinkedIn</a>.</p>
+    <p class="section-note">All 15 certifications, grouped by issuer. Verify links where available — full list also on my <a href="https://www.linkedin.com/in/navjot07x" target="_blank" rel="noopener">LinkedIn</a>.</p>
   </div>
-  <div class="grid cert-grid" id="certGrid"></div>
+  <div id="certGroups"></div>
 </section>
 
 
 <!-- SKILLS -->
 <section class="section reveal" id="skills">
-  <h2>Skills</h2>
+  <div class="section-head"><h2>Skills</h2>
+  <p class="section-note">Grouped by area, with links to the projects that prove them — no invented percentages.</p></div>
   <div id="skillList" class="skill-list"></div>
   <div id="liveWidgets" class="live-widgets"></div>
 </section>
@@ -155,6 +188,7 @@
 <!-- CONTACT -->
 <section class="section reveal" id="contact">
   <h2>Let's <span>build something</span></h2>
+  <p class="lead">I'm seeking a <b>2027 internship</b> in software / AI development and I'm happy to walk through any project above. Email, GitHub or LinkedIn — whichever is easiest.</p>
   <form id="contactForm" class="contact-form">
     <input name="name" required placeholder="Your name" aria-label="Your name" autocomplete="name" />
     <input name="email" type="email" required placeholder="Your email" aria-label="Your email" autocomplete="email" />
@@ -174,7 +208,8 @@
   </div>
 </section>
 
-<footer><p id="footerText"></p></footer>
+</main>
+<footer><p id="footerText"></p><p class="footer-links"><a href="https://github.com/navjot07x-dev" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/navjot07x" target="_blank" rel="noopener">LinkedIn</a> · <a href="resume.html">Resume</a> · <a href="#top">Back to top ↑</a></p></footer>
 
 <!-- DETAIL MODAL (projects + certificates) -->
 <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-modal="true">
@@ -185,7 +220,7 @@
   </div>
 </div>
 
-<script src="data.js?v=8"></script>
-<script type="module" src="app.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>
