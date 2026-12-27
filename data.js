@@ -25,7 +25,7 @@ window.SITE_DATA = {
     about:
       "I'm a student in the 5-year Integrated BCA + MCA programme at Guru Nanak Dev University, Amritsar. I have completed Semester 3 of 10, with Semester 4 starting soon. My strength is turning classroom concepts — OOP, DBMS, data structures, web technologies — into working projects you can actually click and use. I'm exploring software development and AI, and I'm actively looking for internships where I can learn from production code. I love games and AI. Languages: Punjabi (native), Hindi, and English (reading and writing).",
     stats: [
-      { value: "7", label: "Projects built" },
+      { value: "8", label: "Projects built" },
       { value: "15", label: "Certifications" },
       { value: "GNDU", label: "Amritsar · Sem 4 soon" },
     ],
@@ -51,6 +51,22 @@ window.SITE_DATA = {
   //  image: link, or a local file like "assets/projects/my-project.svg"
   // ------------------------------------------------------------
   projects: [
+    {
+      title: "Ghost Learns You — Adaptive Maze AI",
+      featured: true,
+      category: "Game",
+      year: "2026",
+      description: "A 3D browser maze game where the ghost hunts you with A* pathfinding and learns your habits — favourite turns, routes and shortcuts — then intercepts where you will probably go. Daily seeded maze, AI-brain view, playable on mobile.",
+      caseStudy: {
+        problem: "Most student games have enemies that just chase you. I wanted an opponent that visibly adapts to each player.",
+        built: "Procedural mazes in a lantern-lit Three.js scene (custom shaders: fbm grain, normal-mapped wood/stone, puddle reflections and caustics, bloom, ACES tone mapping). The ghost replans with A*, records turn choices and a visit heatmap, simulates the player forward and intercepts the predicted tile. Learning persists in localStorage with a reset option; logic is unit-tested in Node, including a balance simulation.",
+        learned: "Behaviour tracking plus prediction can feel like learning without any ML — and showing the AI brain (path, heatmap, prediction) makes the system explainable in interviews.",
+      },
+      tags: ["JavaScript", "Three.js", "A* Pathfinding", "Game AI", "Shaders"],
+      image: "assets/projects/ghost-learns-you.svg",
+      live: "https://navjot07x-dev.github.io/ghost-learns-you/",
+      code: "https://github.com/navjot07x-dev/navjot07x-dev.github.io/tree/main/ghost-learns-you",
+    },
     {
       title: "Local RAG API",
       featured: true,
