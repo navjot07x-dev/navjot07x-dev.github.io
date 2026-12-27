@@ -373,6 +373,20 @@ $("#contactForm").addEventListener("submit", async (e) => {
     } catch { $("#formNote").textContent = "⚠️ Sending failed — please email me directly."; }
     return;
   }
+  // No-signup delivery via FormSubmit to the site owner's inbox.
+  // First submission emails the owner an activation link to click once.
+  try {
+    const r = await fetch(`https://formsubmit.co/ajax/${P.email}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ name: f.get("name"), email: f.get("email"), message: f.get("message"), _subject: `Portfolio enquiry from ${f.get("name")}` }),
+    });
+    if (!r.ok) throw new Error();
+    $("#formNote").textContent = "✅ Message sent to my inbox!";
+    toast("✅ Message sent!");
+    form.reset();
+    return;
+  } catch { /* not activated yet / offline — fall through to the visitor's mail app */ }
   const body = encodeURIComponent(`${f.get("message")}\n\n— ${f.get("name")} (${f.get("email")})`);
   $("#formNote").textContent = "Opening your mail app…";
   location.href = `mailto:${P.email}?subject=${encodeURIComponent("Project enquiry from " + f.get("name"))}&body=${body}`;
