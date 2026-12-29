@@ -334,36 +334,12 @@ window.SITE_DATA = {
 
   // Learning log ("Now") — newest first; add a line each month.
   learningLog: [
-    { date: "2026", text: "Redesigned my portfolio — clean light interface, custom project covers, live GitHub section, and this log." },
     { date: "2026", text: "Learning React and Spring Boot alongside my coursework (Java OOP, DBMS, DSA, Web Tech)." },
     { date: "2026", text: "Completed AI and Generative AI certifications with DeepLearning.AI, IBM, Google and Anthropic — full list on my LinkedIn." },
   ],
 
   // "What I'm learning" notes — add a post by copying a block. Body = paragraphs.
-  posts: [
-    {
-      title: "DBMS Normalisation, Explained Simply",
-      date: "2026",
-      tag: "DBMS · SQL",
-      excerpt: "Why splitting tables into 1NF → 2NF → 3NF stops duplicate data bugs before they start.",
-      body: [
-        "Normalisation is just a set of rules for organising tables so the same fact isn't stored twice. Duplicate data is where bugs breed: update a student's phone number in one place but not another, and your database now disagrees with itself.",
-        "1NF says every cell holds one value. 2NF removes partial dependency (a non-key column that depends on only part of a composite key). 3NF removes transitive dependency (a column that depends on another non-key column).",
-        "My takeaway from DBMS coursework: designing these rules on paper first makes the SQL queries afterwards far simpler. Five minutes of schema thinking saves hours of debugging.",
-      ],
-    },
-    {
-      title: "OOP in Java: Classes Are Blueprints, Objects Are Houses",
-      date: "2026",
-      tag: "Java · OOP",
-      excerpt: "Encapsulation, inheritance and polymorphism — the mental model that finally made them click.",
-      body: [
-        "A class is a blueprint; an object is a house built from it. Same blueprint, many different houses — that's instantiation, and it's the core idea everything else hangs off.",
-        "Encapsulation means hiding the internals behind methods (a house has doors and locks; you don't rebuild the plumbing). Inheritance lets a subclass reuse and extend a parent class. Polymorphism lets one method name behave differently per object type.",
-        "These aren't exam definitions to memorise — they're design tools. When my Library project grew, private fields with getter/setter methods stopped a whole class of bugs immediately.",
-      ],
-    },
-  ],
+  posts: [],
 
   strengths: [
     { icon: "🤖", title: "AI tools with local LLMs", detail: "Private, offline AI that runs on your own machine — document Q&A with citations, no API keys, no data leaving the device.", proof: "Local RAG API", link: "https://github.com/navjot07x-dev/local-rag-api" },

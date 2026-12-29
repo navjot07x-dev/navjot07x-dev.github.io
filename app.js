@@ -326,6 +326,10 @@ const _testi=$("#testimonialGrid"); if(_testi) _testi.innerHTML = DATA.testimoni
   </article>`).join("");
 
 /* ---------- Blog: "What I'm learning" ---------- */
+if (!DATA.posts.length) {
+  document.getElementById("blog")?.remove();
+  document.querySelector('a[href="#blog"]')?.remove();
+}
 $("#postGrid").innerHTML = DATA.posts.map((p, i) => `
   <article class="card" data-post="${i}" tabindex="0" role="button" aria-label="Read: ${p.title}">
     <div class="card-body">
